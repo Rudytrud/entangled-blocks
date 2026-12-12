@@ -21,19 +21,24 @@ const HEX = /^[0-9a-f]+$/;
 
 async function anu(url: string, headers: Record<string, string>, provider: QuantumProvider): Promise<QuantumResult> {
   const res = await fetch(url, { headers, signal: AbortSignal.timeout(12_000), cache: "no-store" });
-  if (!res.ok) throw new Error(`${provider}: HTTP ${res.status}`);
+  if (!res.ok) {
+    const detail = (await res.text().catch(() => "")).slice(0, 120).replace(/\s+/g, " ");
+    throw new Error(`${provider}: HTTP ${res.status}${detail ? ` ${detail}` : ""}`);
+  }
   const body = (await res.json()) as { success?: boolean; data?: unknown[]; type?: string };
   if (body.success === false || !Array.isArray(body.data) || body.data.length === 0) {
     throw new Error(`${provider}: no data in response`);
   }
-  const value = String(body.data[0]).toLowerCase();
+  // uint8 responses are an array of bytes; hex responses are a single hex string.
+  const isBytes = body.data.length >= 32 && body.data.every((n) => Number.isInteger(n) && (n as number) >= 0 && (n as number) <= 255);
+  const value = isBytes ? Buffer.from(body.data as number[]).toString("hex") : String(body.data[0]).toLowerCase();
   if (!HEX.test(value) || value.length < 64) throw new Error(`${provider}: unexpected value format`);
   return {
     provider,
     valueHex: value.slice(0, 64),
     providerRef: null,
     providerTime: new Date(),
-    raw: { endpoint: url.replace(/\?.*$/, ""), type: body.type ?? null, data: [value] },
+    raw: { endpoint: url.replace(/\?.*$/, ""), type: body.type ?? null, data: isBytes ? body.data : [value] },
   };
 }
 
@@ -41,7 +46,8 @@ async function fetchAnuAqn(): Promise<QuantumResult> {
   const key = config.anuApiKey;
   if (!key) throw new Error("anu-aqn: ANU_QRNG_API_KEY not set");
   return anu(
-    "https://api.quantumnumbers.anu.edu.au?length=1&type=hex16&size=32",
+    // 32 single bytes: the AQN gateway rejects large hex block sizes.
+    "https://api.quantumnumbers.anu.edu.au?length=32&type=uint8",
     { "x-api-key": key, accept: "application/json" },
     "anu-aqn",
   );
