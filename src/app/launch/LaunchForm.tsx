@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Keypair, VersionedTransaction } from "@solana/web3.js";
 import { useWallet } from "@solana/wallet-adapter-react";
-import { useWalletModal } from "@solana/wallet-adapter-react-ui";
+import { useConnectWallet } from "@/components/OpenInWallet";
 import { launchFields, IMAGE_MAX_BYTES } from "@/lib/validate";
 import { int, shortHash, sol } from "@/lib/format";
 import { MiniCoin } from "@/components/MiniCoin";
@@ -40,7 +40,7 @@ const toB64 = (bytes: Uint8Array) => {
 export function LaunchForm({ enabled, network, initialGen, demo = false, draft = null, draftBuy = null }: { enabled: boolean; network: "mainnet" | "devnet"; initialGen: Gen; demo?: boolean; draft?: string | null; draftBuy?: string | null }) {
   const router = useRouter();
   const { publicKey, signTransaction, connected } = useWallet();
-  const { setVisible } = useWalletModal();
+  const connect = useConnectWallet();
 
   const [values, setValues] = useState({ name: "", symbol: "", description: "", website: "", twitter: "", telegram: "", buy: "" });
   const [image, setImage] = useState<File | null>(null);
@@ -204,7 +204,7 @@ export function LaunchForm({ enabled, network, initialGen, demo = false, draft =
   async function prepare() {
     setMessage(null);
     if (!validate()) return;
-    if (!publicKey) return setVisible(true);
+    if (!publicKey) return connect();
     try {
       const key = JSON.stringify(values) + (image ? `${image.name}:${image.size}:${image.lastModified}` : "");
       if (!meta.current || meta.current.key !== key) {
@@ -442,7 +442,7 @@ export function LaunchForm({ enabled, network, initialGen, demo = false, draft =
               type="button"
               className="btn btn-primary"
               // Check the form first, so problems surface before the wallet prompt.
-              onClick={() => validate() && setVisible(true)}
+              onClick={() => validate() && connect()}
               disabled={!enabled}
             >
               Connect wallet

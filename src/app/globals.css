@@ -2530,3 +2530,12 @@ html.demo {
     transform: none;
   }
 }
+
+/* Mobile: open this page inside a wallet app's browser */
+.owallet { position: fixed; inset: 0; z-index: 100; display: grid; place-items: end center; background: rgba(20, 20, 20, 0.55); padding: 1rem; }
+.owallet-card { width: min(100%, 26rem); background: var(--bg); border: 1px solid var(--line); border-radius: 16px; padding: 1.5rem 1.25rem 1rem; display: grid; gap: 0.75rem; }
+.owallet-title { font-size: 1.25rem; font-weight: 600; letter-spacing: -0.01em; }
+.owallet-text { color: var(--ink-2, #55524c); line-height: 1.5; margin-bottom: 0.25rem; }
+.owallet-btn { justify-content: center; width: 100%; min-height: 48px; }
+.owallet-close { background: none; border: 0; padding: 0.75rem; font: inherit; color: var(--ink-2, #55524c); cursor: pointer; }
+@media (min-width: 640px) { .owallet { place-items: center; } }

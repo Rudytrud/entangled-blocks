@@ -4,8 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useWallet } from "@solana/wallet-adapter-react";
-import { useWalletModal } from "@solana/wallet-adapter-react-ui";
 import { Brand } from "./Logo";
+import { useConnectWallet } from "./OpenInWallet";
 
 function short(a: string) {
   return `${a.slice(0, 4)}…${a.slice(-4)}`;
@@ -13,7 +13,7 @@ function short(a: string) {
 
 export function WalletButton({ className = "btn btn-ghost btn-sm" }: { className?: string }) {
   const { publicKey, disconnect, connecting } = useWallet();
-  const { setVisible } = useWalletModal();
+  const connect = useConnectWallet();
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
   if (!mounted) return <span className={className} aria-hidden="true">Connect wallet</span>;
@@ -27,7 +27,7 @@ export function WalletButton({ className = "btn btn-ghost btn-sm" }: { className
     );
   }
   return (
-    <button className={className} onClick={() => setVisible(true)} disabled={connecting}>
+    <button className={className} onClick={connect} disabled={connecting}>
       {connecting ? "Connecting…" : "Connect wallet"}
     </button>
   );
