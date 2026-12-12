@@ -37,6 +37,28 @@ async function uploadToPumpIpfs(
   }
 }
 
+// Pinata (IPFS): used when PINATA_JWT is set. The image is pinned first, then the metadata JSON that
+// points at it, both on the public IPFS network, so the coin's details outlive this site.
+async function pinataUpload(blob: Blob, name: string): Promise<string | null> {
+  const fd = new FormData();
+  fd.append("file", blob, name);
+  fd.append("network", "public");
+  fd.append("name", name);
+  const res = await fetch("https://uploads.pinata.cloud/v3/files", {
+    method: "POST",
+    headers: { authorization: `Bearer ${config.pinataJwt}` },
+    body: fd,
+    signal: AbortSignal.timeout(20_000),
+  });
+  if (!res.ok) {
+    console.error("pinata upload", res.status, (await res.text()).slice(0, 300));
+    return null;
+  }
+  const j = (await res.json()) as { data?: { cid?: string } };
+  return j.data?.cid ?? null;
+}
+const ipfsUrl = (cid: string) => `${config.ipfsGateway}/${cid}`;
+
 export async function POST(req: Request) {
   if (config.demoMode) return fail(403, "Launching is disabled in demo mode.");
   const nd = noDb();
@@ -71,7 +93,27 @@ export async function POST(req: Request) {
   if (!type) return json({ error: "Use a PNG, JPEG, GIF or WebP image.", fields: { image: "PNG, JPEG, GIF or WebP" } }, { status: 422 });
   const sha = createHash("sha256").update(bytes).digest("hex");
 
-  const pump = config.metadataStorage === "pumpfun" ? await uploadToPumpIpfs(bytes, type, f) : null;
+  let pump = config.metadataStorage === "pumpfun" ? await uploadToPumpIpfs(bytes, type, f) : null;
+  if (!pump && config.pinataJwt) {
+    const ext = type.split("/")[1] ?? "png";
+    const imgCid = await pinataUpload(new Blob([bytes as BlobPart], { type }), `${f.symbol}-${sha.slice(0, 12)}.${ext}`);
+    if (imgCid) {
+      const image = ipfsUrl(imgCid);
+      const metaJson = {
+        name: f.name,
+        symbol: f.symbol,
+        description: f.description,
+        image,
+        showName: true,
+        createdOn: config.siteUrl,
+        ...(f.twitter ? { twitter: f.twitter } : {}),
+        ...(f.telegram ? { telegram: f.telegram } : {}),
+        ...(f.website ? { website: f.website } : {}),
+      };
+      const metaCid = await pinataUpload(new Blob([JSON.stringify(metaJson)], { type: "application/json" }), `${f.symbol}-${sha.slice(0, 12)}.json`);
+      if (metaCid) pump = { metadataUri: ipfsUrl(metaCid), image };
+    }
+  }
 
   const row = await q1<{ id: string }>(
     `insert into entangled.metadata_objects (image_bytes, image_type, image_sha256, ipfs_image, ipfs_metadata, json)
@@ -98,7 +140,7 @@ export async function POST(req: Request) {
     metadataId: id,
     metadataUri,
     imageUrl,
-    storage: pump ? "pump.fun IPFS" : "QBLOCKS",
+    storage: pump ? (config.pinataJwt ? "IPFS (Pinata)" : "pump.fun IPFS") : "QBLOCKS",
     fields: f,
   });
 }

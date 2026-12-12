@@ -2,6 +2,9 @@ import { q, q1 } from "./db";
 import { config } from "./config";
 import { demo } from "./demo";
 
+// Only coins from the network this deployment runs on (devnet test coins never show on mainnet).
+const NET = () => `t.network = '${config.solanaNetwork === "mainnet" ? "mainnet" : "devnet"}'`;
+
 export type GenerationRow = {
   height: number;
   block_hash: string;
@@ -30,7 +33,7 @@ export type GenerationRow = {
 const GEN_SELECT = `
   select g.height, g.block_hash, b.block_time, g.opened_at, g.sealed_at, g.quantum_status, g.quantum_attempts,
          g.quantum_last_error, g.fingerprint, g.fingerprint_version, g.reorg_count,
-         (select count(*)::int from entangled.tokens t where t.generation_height = g.height) as coin_count,
+         (select count(*)::int from entangled.tokens t where t.generation_height = g.height and ${NET()}) as coin_count,
          qr.provider, qr.value_hex, qr.provider_ref, qr.provider_time, qr.fetched_at as quantum_fetched_at,
          b.merkle_root, b.tx_count,
          p.status as ts_status, p.bitcoin_height as ts_bitcoin_height, p.commitment_hex as ts_commitment
@@ -89,23 +92,23 @@ export type TokenRow = {
   fingerprint: string | null;
 };
 
-const TOKEN_SELECT = `select t.*, g.fingerprint from entangled.tokens t join entangled.generations g on g.height = t.generation_height`;
+const TOKEN_SELECT_BASE = `select t.*, g.fingerprint from entangled.tokens t join entangled.generations g on g.height = t.generation_height`;
 
 export async function recentTokens(limit = 20): Promise<TokenRow[]> {
   if (config.demoMode) return demo.recentTokens(limit);
-  return (await q<TokenRow>(`${TOKEN_SELECT} order by t.solana_block_time desc limit $1`, [limit])).map(iso);
+  return (await q<TokenRow>(`${TOKEN_SELECT_BASE} where ${NET()} order by t.solana_block_time desc limit $1`, [limit])).map(iso);
 }
 
 export async function tokensForGeneration(height: number): Promise<TokenRow[]> {
   if (config.demoMode) return demo.tokensForGeneration(height);
   return (
-    await q<TokenRow>(`${TOKEN_SELECT} where t.generation_height = $1 order by t.solana_block_time asc`, [height])
+    await q<TokenRow>(`${TOKEN_SELECT_BASE} where ${NET()} and t.generation_height = $1 order by t.solana_block_time asc`, [height])
   ).map(iso);
 }
 
 export async function getToken(mint: string): Promise<TokenRow | null> {
   if (config.demoMode) return demo.getToken(mint);
-  const r = await q1<TokenRow>(`${TOKEN_SELECT} where t.mint = $1`, [mint]);
+  const r = await q1<TokenRow>(`${TOKEN_SELECT_BASE} where ${NET()} and t.mint = $1`, [mint]);
   return r ? iso(r) : null;
 }
 
@@ -121,7 +124,7 @@ export type Status = {
 export async function getStatus(): Promise<Status> {
   if (config.demoMode) return demo.status();
   const [tip] = await listGenerations(1);
-  const c = await q1<{ n: number }>("select count(*)::int as n from entangled.tokens");
+  const c = await q1<{ n: number }>(`select count(*)::int as n from entangled.tokens t where ${NET()}`);
   const m = await q1<{ id: string; last_seen_at: Date }>(
     "select id, last_seen_at from entangled.monitor_state where id <> 'site-claim' order by last_seen_at desc limit 1",
   );
@@ -164,7 +167,7 @@ export async function searchTokens(opts: { q?: string; generation?: number | nul
   args.push(Math.min(200, opts.limit ?? 50));
   return (
     await q<TokenRow>(
-      `${TOKEN_SELECT} ${where.length ? `where ${where.join(" and ")}` : ""} order by t.solana_block_time desc limit $${args.length}`,
+      `${TOKEN_SELECT_BASE} where ${[NET(), ...where].join(" and ")} order by t.solana_block_time desc limit $${args.length}`,
       args,
     )
   ).map(iso);

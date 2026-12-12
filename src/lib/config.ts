@@ -70,6 +70,12 @@ export const config = {
     return v ?? "entangled-blocks";
   },
   /** Address lookup table for create + first buy (v0 transactions). Created with `npm run setup:alt`. */
+  get pinataJwt() {
+    return env("PINATA_JWT");
+  },
+  get ipfsGateway() {
+    return (env("IPFS_GATEWAY") ?? "https://ipfs.io/ipfs").replace(/\/$/, "");
+  },
   get pumpLookupTable() {
     return env("PUMP_LOOKUP_TABLE");
   },

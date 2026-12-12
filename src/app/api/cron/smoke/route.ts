@@ -23,19 +23,22 @@ const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 export async function POST(req: Request) {
   if (!authorised(req)) return fail(401, "Unauthorised");
-  if (config.solanaNetwork !== "devnet") return fail(403, "Smoke tests only run on devnet");
-  const raw = process.env.SMOKE_KEYPAIR;
-  if (!raw) return fail(500, "SMOKE_KEYPAIR not set");
-  const payer = Keypair.fromSecretKey(Uint8Array.from(JSON.parse(raw)));
-  const conn = connection();
   const body = (await req.json().catch(() => ({}))) as { step?: string; buySol?: number; to?: string; sol?: number };
   const step = body.step ?? "wallet";
+  const mainnet = config.solanaNetwork === "mainnet";
+  // On mainnet only two read/setup steps run, with the separate ops wallet (OPS_KEYPAIR):
+  // "wallet" (address + balance) and "alt" (create the lookup table). Nothing launches or sends.
+  if (mainnet && step !== "wallet" && step !== "alt") return fail(403, "Only the wallet and lookup-table steps run on mainnet");
+  const raw = mainnet ? process.env.OPS_KEYPAIR : process.env.SMOKE_KEYPAIR;
+  if (!raw) return fail(500, mainnet ? "OPS_KEYPAIR not set" : "SMOKE_KEYPAIR not set");
+  const payer = Keypair.fromSecretKey(Uint8Array.from(JSON.parse(raw)));
+  const conn = connection();
 
   try {
     if (step === "wallet") {
       let balance = await conn.getBalance(payer.publicKey, "confirmed");
       let airdrop: string | null = null;
-      if (balance < 0.2 * LAMPORTS_PER_SOL) {
+      if (!mainnet && balance < 0.2 * LAMPORTS_PER_SOL) {
         try {
           const sig = await conn.requestAirdrop(payer.publicKey, LAMPORTS_PER_SOL);
           const bh = await conn.getLatestBlockhash("confirmed");
