@@ -21,19 +21,31 @@ export function CoinChart({ mint, devnet, demo = false }: { mint: string; devnet
       return;
     }
     let alive = true;
+    let last = "";
     setState({ kind: "loading" });
-    fetch(`/api/coin/${mint}/candles?tf=${tf}`, { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
-      .then((j: { pool: string | null; candles: Candle[]; unavailable?: boolean }) => {
-        if (!alive) return;
-        if (!j.pool) setState({ kind: "empty", reason: "No trading pool is listed for this coin yet. The chart appears after its first trades are indexed, usually within minutes." });
-        else if (j.unavailable) setState({ kind: "empty", reason: "Chart data is unavailable right now. Try again shortly." });
-        else if (j.candles.length < 2) setState({ kind: "empty", reason: "Not enough trades yet to draw candles at this timeframe." });
-        else setState({ kind: "ok", candles: j.candles });
-      })
-      .catch(() => alive && setState({ kind: "empty", reason: "Chart data is unavailable right now. Try again shortly." }));
+    // New coins get their first candles a minute or two after launch, so keep checking.
+    const load = () =>
+      fetch(`/api/coin/${mint}/candles?tf=${tf}`, { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+        .then((j: { pool: string | null; candles: Candle[]; unavailable?: boolean }) => {
+          if (!alive) return;
+          if (!j.pool) setState({ kind: "empty", reason: "No trading pool is listed for this coin yet. The chart appears after its first trades are indexed, usually within a few minutes." });
+          else if (j.unavailable) setState((s) => (s.kind === "ok" ? s : { kind: "empty", reason: "Chart data is unavailable right now. Try again shortly." }));
+          else if (j.candles.length < 1) setState({ kind: "empty", reason: "No trades yet at this timeframe. The chart fills in as the coin trades." });
+          else {
+            const sig = JSON.stringify(j.candles.at(-1)) + j.candles.length;
+            if (sig !== last) {
+              last = sig;
+              setState({ kind: "ok", candles: j.candles });
+            }
+          }
+        })
+        .catch(() => alive && setState((s) => (s.kind === "ok" ? s : { kind: "empty", reason: "Chart data is unavailable right now. Try again shortly." })));
+    void load();
+    const id = setInterval(load, 30_000);
     return () => {
       alive = false;
+      clearInterval(id);
     };
   }, [mint, tf, devnet]);
 
