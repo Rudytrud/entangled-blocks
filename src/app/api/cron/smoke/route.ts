@@ -104,7 +104,7 @@ export async function POST(req: Request) {
         return sig;
       };
       const accounts = await staticLaunchAccounts(conn);
-      const slot = await conn.getSlot("finalized");
+      const slot = (await conn.getSlot("confirmed")) - 20; // a little behind the tip so any load-balanced node has it in SlotHashes
       const [createIx, table] = AddressLookupTableProgram.createLookupTable({ authority: payer.publicKey, payer: payer.publicKey, recentSlot: slot });
       await send([createIx]);
       for (let i = 0; i < accounts.length; i += 20) {
