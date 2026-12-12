@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { FINGERPRINT_DOMAIN, FINGERPRINT_VERSION, COMMITMENT_VERSION } from "@/lib/config";
 
-export const metadata: Metadata = { title: "Documentation", description: "How Entangled Blocks ties Bitcoin blocks, quantum randomness and Pump.fun launches together." };
+export const metadata: Metadata = { title: "Documentation", description: "How QBLOCKS ties Bitcoin blocks, quantum randomness and Pump.fun launches together." };
 
 const toc = [
   ["generations", "Generations"],
@@ -28,7 +28,7 @@ export default function Docs() {
           </ol>
         </aside>
         <article className="prose">
-          <h1 className="h2">Documentation</h1>
+          <h1 className="h1">Documentation</h1>
           <p className="lead">How a Bitcoin block becomes a generation of Solana memecoins, and how to check every step yourself.</p>
 
           <h2 id="generations">Generations</h2>
@@ -49,7 +49,7 @@ export default function Docs() {
 
           <h2 id="assignment">Which generation a coin joins</h2>
           <p>
-            A coin joins <strong>the newest generation that had opened on Entangled Blocks at the Solana block time of its confirmed
+            A coin joins <strong>the newest generation that had opened on QBLOCKS at the Solana block time of its confirmed
             creation transaction</strong>. The launch page shows the open generation while you fill in the form, but the confirmed
             transaction decides. If a Bitcoin block lands while you are signing, your coin joins the new generation.
           </p>
@@ -69,6 +69,10 @@ version: ${FINGERPRINT_VERSION}`}</code></pre>
           <p>
             Every input is public and stored, so anyone can reproduce the fingerprint. Each generation page has a button that recomputes it
             in your browser, and a shell command that does the same with standard tools.
+          </p>
+          <p>
+            The domain tag still carries the project&apos;s original name, <code>entangled-blocks</code>. QBLOCKS kept it unchanged
+            when it was renamed so that every fingerprint recorded before the rename can still be recomputed exactly.
           </p>
 
           <h2 id="quantum">Quantum randomness</h2>
@@ -124,7 +128,7 @@ version: ${FINGERPRINT_VERSION}`}</code></pre>
           <h2 id="launching">Launching</h2>
           <p>
             Coins are standard Pump.fun coins created with the official Pump.fun SDK (<code>create_v2</code>, optionally with a first buy in
-            the same transaction). Pump.fun&apos;s bonding curve, tokenomics and migration apply unchanged. Entangled Blocks deploys no
+            the same transaction). Pump.fun&apos;s bonding curve, tokenomics and migration apply unchanged. QBLOCKS deploys no
             programs of its own and takes no fee.
           </p>
           <p>

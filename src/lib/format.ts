@@ -55,3 +55,30 @@ export function shortUtc(d: Date | string): string {
     new Date(d).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "UTC" }) + " UTC"
   );
 }
+
+export function pct(n: number | null | undefined, digits = 1): string {
+  if (n == null || !Number.isFinite(n)) return "—";
+  const s = Math.abs(n) >= 1000 ? `${(n / 1000).toFixed(1)}K` : n.toFixed(digits);
+  return `${n > 0 ? "+" : n < 0 ? "−" : ""}${s.replace("-", "")}%`;
+}
+
+/** Compact age: 42s, 7m, 3h, 5d. */
+export function age(from: Date | string | number, now: number = Date.now()): string {
+  const t = typeof from === "number" ? from : new Date(from).getTime();
+  const s = Math.max(0, Math.floor((now - t) / 1000));
+  if (s < 60) return `${s}s`;
+  const m = Math.floor(s / 60);
+  if (m < 60) return `${m}m`;
+  const h = Math.floor(m / 60);
+  if (h < 48) return `${h}h`;
+  return `${Math.floor(h / 24)}d`;
+}
+
+/** Clock-style elapsed time: 4:32, 12:05, 1:02:10. */
+export function clock(ms: number): string {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const ss = String(s % 60).padStart(2, "0");
+  return h ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`;
+}

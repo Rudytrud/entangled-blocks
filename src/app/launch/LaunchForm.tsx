@@ -7,7 +7,7 @@ import { useWallet } from "@solana/wallet-adapter-react";
 import { useWalletModal } from "@solana/wallet-adapter-react-ui";
 import { launchFields, IMAGE_MAX_BYTES } from "@/lib/validate";
 import { int, shortHash, sol } from "@/lib/format";
-import { Sigil } from "@/components/Sigil";
+import { MiniCoin } from "@/components/MiniCoin";
 
 type Gen = { height: number; fingerprint: string | null; quantum_status: string; block_time: string } | null;
 type Estimate = {
@@ -21,14 +21,14 @@ type Phase = "form" | "uploading" | "preparing" | "review" | "signing" | "confir
 
 const STEPS: Array<{ key: Phase[]; label: string }> = [
   { key: ["uploading"], label: "Upload image and details" },
-  { key: ["preparing", "review"], label: "Build the Pump.fun transaction" },
+  { key: ["preparing", "review"], label: "Build and simulate the Pump.fun transaction" },
   { key: ["signing"], label: "Sign in your wallet" },
-  { key: ["confirming"], label: "Confirm on Solana and verify" },
-  { key: ["done"], label: "Join the generation" },
+  { key: ["confirming"], label: "Confirm on Solana" },
+  { key: ["done"], label: "Open your coin page" },
 ];
 const ORDER: Phase[] = ["uploading", "preparing", "review", "signing", "confirming", "done"];
 
-const PENDING_KEY = "eb:pending-launch";
+const PENDING_KEY = "qb:pending-launch";
 
 const fromB64 = (b64: string) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
 const toB64 = (bytes: Uint8Array) => {
@@ -50,6 +50,8 @@ export function LaunchForm({ enabled, network, initialGen }: { enabled: boolean;
   const [message, setMessage] = useState<string | null>(null);
   const [estimate, setEstimate] = useState<Estimate | null>(null);
   const [gen, setGen] = useState<Gen>(initialGen);
+  // The generation the visitor saw when they started; used to flag a block arriving mid-form.
+  const [seenHeight, setSeenHeight] = useState<number | null>(initialGen?.height ?? null);
   const [over, setOver] = useState(false);
   const prepared = useRef<{ launchId: string; tx: string; mint: Keypair; metadataId: string } | null>(null);
   const meta = useRef<{ id: string; key: string } | null>(null);
@@ -66,7 +68,8 @@ export function LaunchForm({ enabled, network, initialGen }: { enabled: boolean;
         /* keep last known */
       }
     };
-    const id = setInterval(tick, 20_000);
+    void tick();
+    const id = setInterval(tick, 15_000);
     return () => {
       stop = true;
       clearInterval(id);
@@ -252,7 +255,7 @@ export function LaunchForm({ enabled, network, initialGen }: { enabled: boolean;
 
   const field = (k: keyof typeof values, label: string, props: React.InputHTMLAttributes<HTMLInputElement> = {}, hint?: string) => (
     <div className="field">
-      <label htmlFor={`f-${k}`}>
+      <label htmlFor={`f-${k}`} style={{ display: "flex", justifyContent: "space-between", gap: "1rem" }}>
         <span>{label}</span>
         {hint && <span className="hint">{hint}</span>}
       </label>
@@ -271,6 +274,9 @@ export function LaunchForm({ enabled, network, initialGen }: { enabled: boolean;
     </div>
   );
 
+  const moved = gen && seenHeight != null && gen.height !== seenHeight && phase !== "done";
+  const symbol = values.symbol.trim().toUpperCase();
+
   return (
     <div className="launch-grid">
       <form
@@ -282,33 +288,10 @@ export function LaunchForm({ enabled, network, initialGen }: { enabled: boolean;
           else void prepare();
         }}
       >
-        <div className="row-2">
-          {field("name", "Token name", { maxLength: 32, autoComplete: "off", placeholder: "Genesis Pebble" }, "32 max")}
-          {field("symbol", "Ticker", { maxLength: 11, autoComplete: "off", placeholder: "PEBL", style: { textTransform: "uppercase" } }, "10 max")}
-        </div>
         <div className="field">
-          <label htmlFor="f-description">
-            <span>Description</span>
-            <span className="hint">{values.description.length}/1000</span>
-          </label>
-          <textarea
-            id="f-description"
-            name="description"
-            className="textarea"
-            maxLength={1000}
-            value={values.description}
-            onChange={set("description")}
-            disabled={busy}
-            placeholder="What is this coin about?"
-            aria-invalid={Boolean(errors.description)}
-            aria-describedby={errors.description ? "e-description" : undefined}
-          />
-          {errors.description && <span id="e-description" className="err">{errors.description}</span>}
-        </div>
-        <div className="field">
-          <span className="label">
+          <span className="label" style={{ display: "flex", justifyContent: "space-between", gap: "1rem" }}>
             <span>Token image</span>
-            <span className="hint">PNG, JPEG, GIF or WebP · 4 MB max</span>
+            <span className="hint">PNG, JPEG, GIF or WebP · up to 4 MB</span>
           </span>
           <label
             className="drop"
@@ -328,13 +311,15 @@ export function LaunchForm({ enabled, network, initialGen }: { enabled: boolean;
               // eslint-disable-next-line @next/next/no-img-element
               <img className="drop-thumb" src={preview} alt="Selected token image" />
             ) : (
-              <span className="drop-thumb" aria-hidden="true" />
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <rect x="3" y="4" width="18" height="16" rx="3" stroke="currentColor" strokeWidth="1.4" />
+                <circle cx="9" cy="10" r="1.8" stroke="currentColor" strokeWidth="1.4" />
+                <path d="m4 18 5-5 4 4 3-3 4 4" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
+              </svg>
             )}
             <span>
-              <span style={{ display: "block" }}>{image ? image.name : "Choose an image"}</span>
-              <span className="hint muted" style={{ fontSize: "var(--fs-micro)" }}>
-                {image ? "Click to replace" : "or drop it here. Square images look best."}
-              </span>
+              <span style={{ display: "block", color: "var(--ink)", fontWeight: 500 }}>{image ? image.name : "Upload image"}</span>
+              <span className="hint">{image ? "Click to replace" : "Click or drop a file here. Square images look best."}</span>
             </span>
             <input
               type="file"
@@ -350,9 +335,32 @@ export function LaunchForm({ enabled, network, initialGen }: { enabled: boolean;
           </label>
           {errors.image && <span id="e-image" className="err">{errors.image}</span>}
         </div>
+        <div className="row-2">
+          {field("name", "Token name", { maxLength: 32, autoComplete: "off", placeholder: "e.g. Quantum Cat" }, "Up to 32 characters")}
+          {field("symbol", "Ticker", { maxLength: 11, autoComplete: "off", placeholder: "QCAT", style: { textTransform: "uppercase" } }, "Up to 10")}
+        </div>
+        <div className="field">
+          <label htmlFor="f-description" style={{ display: "flex", justifyContent: "space-between", gap: "1rem" }}>
+            <span>Description</span>
+            <span className="hint tnum">{values.description.length}/1000</span>
+          </label>
+          <textarea
+            id="f-description"
+            name="description"
+            className="textarea"
+            maxLength={1000}
+            value={values.description}
+            onChange={set("description")}
+            disabled={busy}
+            placeholder="A short description of your coin"
+            aria-invalid={Boolean(errors.description)}
+            aria-describedby={errors.description ? "e-description" : undefined}
+          />
+          {errors.description && <span id="e-description" className="err">{errors.description}</span>}
+        </div>
         {field("website", "Website", { inputMode: "url", placeholder: "https://", autoComplete: "url" }, "Optional")}
         <div className="row-2">
-          {field("twitter", "X", { inputMode: "url", placeholder: "https://x.com/…" }, "Optional")}
+          {field("twitter", "X profile", { inputMode: "url", placeholder: "https://x.com/…" }, "Optional")}
           {field("telegram", "Telegram", { inputMode: "url", placeholder: "https://t.me/…" }, "Optional")}
         </div>
         {field(
@@ -370,7 +378,8 @@ export function LaunchForm({ enabled, network, initialGen }: { enabled: boolean;
 
         {!enabled && (
           <p className="notice notice-warn">
-            Launching is paused while the launch flow is tested on {network}. Everything else on the site is live.
+            <strong>Launching is paused</strong> while the launch flow is tested on Solana {network}. You can fill in the form and preview
+            your coin; the button unlocks when launches open.
           </p>
         )}
 
@@ -383,7 +392,7 @@ export function LaunchForm({ enabled, network, initialGen }: { enabled: boolean;
               onClick={() => validate() && setVisible(true)}
               disabled={!enabled}
             >
-              Connect wallet to launch
+              Connect wallet
             </button>
           ) : phase === "review" ? (
             <>
@@ -408,50 +417,70 @@ export function LaunchForm({ enabled, network, initialGen }: { enabled: boolean;
             </button>
           )}
         </div>
-        <p className="muted" style={{ fontSize: "var(--fs-micro)" }}>
-          You sign with your own wallet. Entangled Blocks never sees or stores private keys; the new coin&apos;s mint key is created
-          in this browser tab and used once.
+        <p className="hint" style={{ fontSize: "var(--fs-xs)" }}>
+          You sign with your own wallet. QBLOCKS never asks for or stores private keys or seed phrases; the new coin&apos;s mint key is
+          created in this browser tab and used once.
         </p>
       </form>
 
       <aside className="launch-side" aria-label="Launch summary">
-        <div className="panel" style={{ padding: "1.25rem" }}>
-          <div style={{ display: "flex", gap: "1rem", alignItems: "center" }}>
-            <Sigil fingerprint={gen?.fingerprint ?? null} size={84} />
+        <div className="panel">
+          <p className="label">Preview</p>
+          <div className="preview-card" style={{ marginTop: "0.75rem" }}>
+            {preview ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img className="ph" src={preview} alt="" />
+            ) : (
+              <span className="ph monogram" aria-hidden="true" style={{ display: "grid", placeItems: "center" }}>{symbol.slice(0, 2) || "?"}</span>
+            )}
             <div style={{ minWidth: 0 }}>
-              <div className="muted" style={{ fontSize: "var(--fs-micro)" }}>Joins generation</div>
-              <div className="mono" style={{ fontSize: "1.375rem" }}>{gen ? int(gen.height) : "Unavailable"}</div>
-              <div className="mono muted" title={gen?.fingerprint ?? ""}>
-                {gen?.fingerprint ? shortHash(gen.fingerprint, 8, 6) : gen ? "Fingerprint pending" : "—"}
+              <div className="n" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{values.name.trim() || "Token name"}</div>
+              <div className="muted small">{symbol ? `$${symbol}` : "$TICKER"}{gen ? ` · Generation #${int(gen.height)}` : ""}</div>
+            </div>
+          </div>
+          {values.description.trim() && <p className="muted small" style={{ marginTop: "0.75rem", overflowWrap: "anywhere" }}>{values.description.trim().slice(0, 180)}{values.description.trim().length > 180 ? "…" : ""}</p>}
+        </div>
+
+        <div className="panel">
+          <div style={{ display: "flex", gap: "0.9rem", alignItems: "center" }}>
+            <MiniCoin active size={52} />
+            <div style={{ minWidth: 0 }}>
+              <div className="label">Bitcoin generation</div>
+              <div className="tnum" style={{ fontSize: "1.5rem", fontWeight: 600, letterSpacing: "-0.03em" }}>{gen ? `#${int(gen.height)}` : "Unavailable"}</div>
+              <div className="muted small mono" title={gen?.fingerprint ?? ""}>
+                {gen?.fingerprint ? `Fingerprint ${shortHash(gen.fingerprint, 8, 6)}` : gen ? "Fingerprint pending quantum randomness" : "Live data unavailable"}
               </div>
             </div>
           </div>
-          <hr className="rule" style={{ margin: "1.25rem 0" }} />
-          <dl className="launch-facts">
-            <div><dt>Network</dt><dd>Solana {network}</dd></div>
-            <div><dt>Wallet balance</dt><dd className="mono">{estimate ? sol(estimate.walletBalanceLamports) : "—"}</dd></div>
-            <div><dt>Initial purchase</dt><dd className="mono">{estimate ? sol(estimate.initialBuyLamports) : values.buy ? `${values.buy} SOL` : "None"}</dd></div>
-            <div>
-              <dt>Estimated total</dt>
-              <dd className="mono">{estimate?.totalLamports != null ? `≈ ${sol(estimate.totalLamports)}` : estimate ? "Unavailable" : "Simulated at review"}</dd>
+          {moved && (
+            <div className="notice notice-warn" role="status" style={{ marginTop: "1rem" }}>
+              <strong>A new Bitcoin block arrived.</strong> Generation #{int(seenHeight!)} is sealed; your coin will now join #{int(gen!.height)}.
+              The generation is fixed when your transaction lands on Solana, not when you open this page.{" "}
+              <button type="button" className="link" onClick={() => setSeenHeight(gen!.height)}>Got it</button>
             </div>
+          )}
+          <hr className="rule" style={{ margin: "1.1rem 0 0.4rem" }} />
+          <dl className="launch-facts">
+            <div><dt>Wallet</dt><dd className="tnum">{publicKey ? `${publicKey.toBase58().slice(0, 4)}…${publicKey.toBase58().slice(-4)}` : "Not connected"}</dd></div>
+            <div><dt>Network</dt><dd>Solana {network}</dd></div>
+            <div><dt>Wallet balance</dt><dd>{estimate ? sol(estimate.walletBalanceLamports) : "—"}</dd></div>
+            <div><dt>Initial purchase</dt><dd>{estimate ? sol(estimate.initialBuyLamports) : values.buy ? `${values.buy} SOL` : "None"}</dd></div>
+            <div><dt>Network fee</dt><dd>{estimate?.networkFeeLamports != null ? sol(estimate.networkFeeLamports) : "Simulated at review"}</dd></div>
+            <div><dt>Estimated total</dt><dd>{estimate?.totalLamports != null ? `≈ ${sol(estimate.totalLamports)}` : estimate ? "Unavailable" : "Simulated at review"}</dd></div>
+            <div><dt>QBLOCKS fee</dt><dd>None</dd></div>
           </dl>
           {estimate?.simulationError && <p className="notice notice-err" style={{ marginTop: "1rem" }}>{estimate.simulationError}</p>}
           {insufficient && !estimate?.simulationError && (
-            <p className="notice notice-err" style={{ marginTop: "1rem" }}>Not enough SOL in this wallet to cover the launch.</p>
+            <p className="notice notice-err" style={{ marginTop: "1rem" }}>This wallet doesn&apos;t hold enough SOL to cover the launch.</p>
           )}
-          {!estimate && (
-            <p className="muted" style={{ fontSize: "var(--fs-micro)", marginTop: "0.75rem" }}>
-              The cost is account rent, the network fee and any initial purchase. Review simulates the exact amount against
-              your wallet before you sign anything.
-            </p>
-          )}
-          {estimate && !estimate.simulationError && (
-            <p className="muted" style={{ fontSize: "var(--fs-micro)", marginTop: "0.75rem" }}>
-              Simulated against the current chain state: account rent, the initial purchase, the network fee and a small priority fee.
-            </p>
-          )}
-          <hr className="rule" style={{ margin: "1.25rem 0" }} />
+          <p className="hint" style={{ marginTop: "0.75rem" }}>
+            {estimate && !estimate.simulationError
+              ? "Simulated against the current chain state: account rent, the initial purchase, the network fee and a small priority fee."
+              : "The cost is account rent, the network fee and any initial purchase. Review simulates the exact amount against your wallet before you sign."}
+          </p>
+        </div>
+
+        <div className="panel">
           <p className="sr-only" role="status" aria-live="polite">
             {STEPS.find((s) => s.key.includes(phase))?.label ?? (phase === "error" ? "Launch stopped. See the message above the button." : "")}
           </p>
@@ -459,7 +488,7 @@ export function LaunchForm({ enabled, network, initialGen }: { enabled: boolean;
             {STEPS.map((s) => {
               const st = phase === "error" && s.key.includes(ORDER[Math.max(0, ORDER.indexOf("confirming"))]) ? "todo" : stepState(s.key);
               return (
-                <li key={s.label} data-state={st} aria-current={st === "active" ? "step" : undefined}>
+                <li key={s.label} data-state={st} aria-current={st === "active" ? "step" : undefined} style={{ color: st === "todo" ? "var(--ink-3)" : "var(--ink)" }}>
                   {st === "active" ? <span className="spinner" aria-hidden="true" /> : <span className={`dot${st === "done" ? " dot-ok" : ""}`} aria-hidden="true" style={{ margin: "0 3.5px" }} />}
                   {s.label}
                 </li>
@@ -468,14 +497,10 @@ export function LaunchForm({ enabled, network, initialGen }: { enabled: boolean;
           </ol>
           {final && (
             <p className="notice notice-ok" role="status" style={{ marginTop: "1rem" }}>
-              Launched into generation {final.generation != null ? int(final.generation) : "—"}. Opening your coin page…
+              Launched into generation #{final.generation != null ? int(final.generation) : "—"}. Opening your coin page…
             </p>
           )}
         </div>
-        <p className="muted" style={{ fontSize: "var(--fs-micro)", marginTop: "1rem", lineHeight: 1.6 }}>
-          Your coin joins the newest generation that had opened when its transaction lands on Solana. If a Bitcoin block arrives while
-          you sign, it joins the new generation instead. Standard Pump.fun bonding curve and migration apply; Entangled Blocks takes no fee.
-        </p>
       </aside>
     </div>
   );

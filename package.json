@@ -16,6 +16,7 @@
   "dependencies": {
     "@buff-beacon-project/curby-client": "1.2.0",
     "@pump-fun/pump-sdk": "4.3.1",
+    "@react-three/drei": "10.7.9",
     "@react-three/fiber": "9.8.2",
     "@react-three/postprocessing": "3.2.2",
     "@solana/spl-token": "0.4.15",
@@ -28,6 +29,7 @@
     "bs58": "6.0.0",
     "geist": "1.10.0",
     "gsap": "3.15.1",
+    "lightweight-charts": "5.4.0",
     "next": "16.5.1",
     "opentimestamps": "0.4.9",
     "pg": "8.23.1",

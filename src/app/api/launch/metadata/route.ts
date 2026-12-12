@@ -97,7 +97,7 @@ export async function POST(req: Request) {
     metadataId: id,
     metadataUri,
     imageUrl,
-    storage: pump ? "pump.fun IPFS" : "Entangled Blocks",
+    storage: pump ? "pump.fun IPFS" : "QBLOCKS",
     fields: f,
   });
 }

@@ -1,64 +1,129 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Sigil } from "@/components/Sigil";
+import { BtcBadge, SearchIcon } from "@/components/Logo";
+import { MiniCoin } from "@/components/MiniCoin";
 import { config } from "@/lib/config";
-import { ago, int, shortHash } from "@/lib/format";
-import { listGenerations } from "@/lib/queries";
+import { int, shortHash, shortUtc } from "@/lib/format";
+import { getStatus, listGenerations, searchGenerations, type GenerationRow, type Status } from "@/lib/queries";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Generations", description: "Every Bitcoin block recorded by Entangled Blocks and the generation it opened." };
+export const metadata: Metadata = {
+  title: "Explore generations",
+  description: "Every Bitcoin block recorded by QBLOCKS, the generation it opened, its coins and its quantum fingerprint.",
+};
 
-export default async function GenerationsPage({ searchParams }: { searchParams: Promise<{ before?: string }> }) {
-  const { before } = await searchParams;
+type SP = Promise<{ before?: string; q?: string }>;
+
+export default async function GenerationsPage({ searchParams }: { searchParams: SP }) {
+  const { before, q } = await searchParams;
   const b = before && /^\d{1,9}$/.test(before) ? Number(before) : undefined;
-  const gens = config.hasDatabase ? await listGenerations(36, b).catch(() => []) : [];
-  const tip = b === undefined ? gens[0]?.height : undefined;
+  const query = (q ?? "").slice(0, 64).trim();
+  let gens: GenerationRow[] = [];
+  let status: Status | null = null;
+  let error: string | null = config.hasDatabase ? null : "Live data is not configured on this deployment.";
+  if (config.hasDatabase) {
+    try {
+      [gens, status] = await Promise.all([query ? searchGenerations(query, 36) : listGenerations(36, b), getStatus()]);
+    } catch {
+      error = "Generations are temporarily unavailable.";
+    }
+  }
+  const tip = status?.tip ?? null;
+  const fresh = status?.monitorLastSeen ? Date.now() - new Date(status.monitorLastSeen).getTime() < 15 * 60_000 : false;
+
   return (
     <div className="page">
       <div className="wrap">
-        <header style={{ maxWidth: "44rem", marginBottom: "clamp(2.5rem, 6vh, 4rem)" }}>
-          <h1 className="h2">Generations.</h1>
-          <p className="lead" style={{ marginTop: "1rem", maxWidth: "40ch" }}>
-            One for every Bitcoin block since Entangled Blocks started watching the chain.
-          </p>
+        <header className="gen-explorer-head">
+          <div>
+            <h1 className="h1">Explore generations.</h1>
+            <p className="lead" style={{ marginTop: "1.25rem" }}>
+              One generation for every Bitcoin block since QBLOCKS started watching the chain. Select one to see its coins and verification record.
+            </p>
+          </div>
+          <div className="net-card" aria-label="Bitcoin network status">
+            <div className="row">
+              <BtcBadge size={28} />
+              Bitcoin network
+              <span className={`pill ${fresh ? "pill-live" : "pill-warn"}`} style={{ marginLeft: "auto" }}>
+                <span className={`dot ${fresh ? "dot-live" : "dot-warn"}`} aria-hidden="true" />
+                {status ? (fresh ? "Live" : "Delayed") : "Unavailable"}
+              </span>
+            </div>
+            <div className="nums">
+              <div><div className="k">Current block</div><div className="v">{tip ? `#${int(tip.height)}` : "—"}</div></div>
+              <div><div className="k">Coins in generation</div><div className="v">{tip ? int(tip.coin_count) : "—"}</div></div>
+              <div><div className="k">Coins launched</div><div className="v">{status ? int(status.totalCoins) : "—"}</div></div>
+            </div>
+          </div>
         </header>
-        {gens.length === 0 ? (
-          <div className="empty">
-            <p>No generations recorded yet. The first opens with the next Bitcoin block the monitor sees.</p>
+
+        <form className="filters" action="/generations" role="search">
+          <label className="search" style={{ flexBasis: 420 }}>
+            <SearchIcon />
+            <span className="sr-only">Search generations</span>
+            <input type="search" name="q" defaultValue={query} placeholder="Block height, block hash or fingerprint" inputMode="search" />
+          </label>
+          {query && <Link className="btn btn-ghost btn-sm" href="/generations">Clear search</Link>}
+        </form>
+
+        {error ? (
+          <div className="empty" style={{ marginTop: "1.5rem" }}><p>{error}</p></div>
+        ) : gens.length === 0 ? (
+          <div className="empty" style={{ marginTop: "1.5rem" }}>
+            <p>{query ? `No generation matches “${query}”. Search by height (e.g. ${tip ? int(tip.height) : "927408"}) or at least 6 characters of a hash.` : "No generations recorded yet. The first opens with the next Bitcoin block the monitor sees."}</p>
           </div>
         ) : (
-          <ol className="gen-grid" style={{ listStyle: "none", padding: 0, margin: 0 }}>
-            {gens.map((g) => {
-              const live = g.height === tip && !g.sealed_at;
-              return (
-                <li key={g.height} className="block" data-live={live} style={{ width: "auto" }}>
-                  <div className="block-top">
-                    <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-                      <span className={`dot${live ? " dot-live" : ""}`} aria-hidden="true" />
-                      {live ? "Open" : "Sealed"}
-                    </span>
-                    <time dateTime={g.block_time}>{ago(g.block_time)}</time>
-                  </div>
-                  <div className="block-height">{int(g.height)}</div>
-                  <Sigil className="block-sigil" fingerprint={g.fingerprint} />
-                  <dl className="block-meta">
-                    <dt>Fingerprint</dt>
-                    <dd>{g.fingerprint ? shortHash(g.fingerprint, 5, 4) : "Pending"}</dd>
-                    <dt>Coins</dt>
-                    <dd>{int(g.coin_count)}</dd>
-                  </dl>
-                  <Link href={`/generation/${g.height}`} className="block-link" aria-label={`Generation ${g.height}`} />
-                </li>
-              );
-            })}
-          </ol>
+          <table className="market-table gen-table" style={{ display: "table" }}>
+            <caption className="sr-only">Generations, newest first</caption>
+            <thead>
+              <tr>
+                <th scope="col">Generation</th>
+                <th scope="col" className="hide-md">Opened</th>
+                <th scope="col" className="r">Coins</th>
+                <th scope="col" className="hide-md">Block hash</th>
+                <th scope="col" className="hide-md">Fingerprint</th>
+                <th scope="col" className="r">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {gens.map((g) => {
+                const active = !g.sealed_at;
+                return (
+                  <tr key={g.height}>
+                    <td>
+                      <div className="token-cell">
+                        <MiniCoin active={active} size={36} className="coin-img" />
+                        <span>
+                          <Link href={`/generation/${g.height}`} className="tnum">#{int(g.height)}</Link>
+                          <span className="faint small show-md">{shortUtc(g.opened_at)}</span>
+                        </span>
+                      </div>
+                    </td>
+                    <td className="hide-md faint">{shortUtc(g.opened_at)}</td>
+                    <td className="r">{int(g.coin_count)}</td>
+                    <td className="hide-md mono faint">{shortHash(g.block_hash, 8, 6)}</td>
+                    <td className="hide-md mono" style={{ color: g.fingerprint ? "var(--orange-ink)" : "var(--ink-3)" }}>
+                      {g.fingerprint ? shortHash(g.fingerprint, 8, 6) : "Pending"}
+                    </td>
+                    <td className="r">
+                      <span className={`pill ${active ? "pill-active" : ""}`}>
+                        {active && <span className="dot dot-live" aria-hidden="true" />}
+                        {active ? "Active" : "Completed"}
+                      </span>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         )}
-        {gens.length === 36 && (
-          <div style={{ marginTop: "2rem", display: "flex", justifyContent: "center" }}>
-            <Link className="btn btn-ghost" href={`/generations?before=${gens[gens.length - 1].height}`}>
-              Older generations
-            </Link>
-          </div>
+
+        {!query && gens.length === 36 && (
+          <p style={{ marginTop: "2rem", display: "flex", gap: "0.75rem" }}>
+            {b !== undefined && <Link className="btn btn-ghost btn-sm" href="/generations">Newest</Link>}
+            <Link className="btn btn-ghost btn-sm" href={`/generations?before=${gens[gens.length - 1].height}`}>Older generations</Link>
+          </p>
         )}
       </div>
     </div>

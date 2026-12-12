@@ -1,19 +1,23 @@
 import { fail, intParam, json, noDb } from "@/lib/api";
-import { marketFor } from "@/lib/market";
-import { recentTokens } from "@/lib/queries";
+import { discover, SORTS, type Sort } from "@/lib/discover";
+import { allow } from "@/lib/ratelimit";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
   const nd = noDb();
   if (nd) return nd;
-  const limit = Math.min(50, intParam(new URL(req.url).searchParams.get("limit")) ?? 20);
+  if (!(await allow(req, "coins", 120, 60))) return fail(429, "Too many requests. Try again in a minute.");
+  const u = new URL(req.url);
+  const limit = Math.min(100, intParam(u.searchParams.get("limit")) ?? 20);
+  const sortRaw = u.searchParams.get("sort") ?? "latest";
+  const sort = (SORTS as string[]).includes(sortRaw) ? (sortRaw as Sort) : "latest";
+  const scope = u.searchParams.get("scope") === "current" ? "current" : "all";
+  const q = (u.searchParams.get("q") ?? "").slice(0, 64);
+  const generation = intParam(u.searchParams.get("generation"));
   try {
-    const tokens = await recentTokens(limit);
-    const market = await marketFor(tokens.map((t) => t.mint));
-    return json({
-      coins: tokens.map((t) => ({ ...t, market: market.get(t.mint) ?? null })),
-    });
+    const r = await discover({ q, scope, sort, limit, generation });
+    return json(r);
   } catch (e) {
     console.error("coins", e);
     return fail(500, "Coins unavailable");

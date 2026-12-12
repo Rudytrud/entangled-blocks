@@ -128,3 +128,44 @@ export async function getProof(height: number) {
     [height],
   );
 }
+
+/** Token search: name / ticker (case-insensitive), exact mint, or generation height. */
+export async function searchTokens(opts: { q?: string; generation?: number | null; limit?: number }): Promise<TokenRow[]> {
+  const where: string[] = [];
+  const args: unknown[] = [];
+  const term = opts.q?.trim().replace(/^\$/, "").replace(/^#/, "") ?? "";
+  if (term) {
+    args.push(term);
+    const i = args.length;
+    const parts = [`t.name ilike '%' || $${i} || '%'`, `t.symbol ilike $${i} || '%'`, `t.mint = $${i}`];
+    if (/^\d{1,8}$/.test(term.replace(/,/g, ""))) {
+      args.push(Number(term.replace(/,/g, "")));
+      parts.push(`t.generation_height = $${args.length}`);
+    }
+    where.push(`(${parts.join(" or ")})`);
+  }
+  if (opts.generation != null) {
+    args.push(opts.generation);
+    where.push(`t.generation_height = $${args.length}`);
+  }
+  args.push(Math.min(200, opts.limit ?? 50));
+  return (
+    await q<TokenRow>(
+      `${TOKEN_SELECT} ${where.length ? `where ${where.join(" and ")}` : ""} order by t.solana_block_time desc limit $${args.length}`,
+      args,
+    )
+  ).map(iso);
+}
+
+/** Generation search: a height, or a prefix of the block hash or fingerprint (6+ hex chars). */
+export async function searchGenerations(query: string, limit = 24): Promise<GenerationRow[]> {
+  const s = query.trim().replace(/^#/, "").replace(/,/g, "").toLowerCase();
+  if (/^\d{1,8}$/.test(s)) {
+    const r = await getGeneration(Number(s));
+    return r ? [r] : [];
+  }
+  if (/^[0-9a-f]{6,64}$/.test(s)) {
+    return (await q<GenerationRow>(`${GEN_SELECT} where g.block_hash like $1 || '%' or g.fingerprint like $1 || '%' order by g.height desc limit $2`, [s, limit])).map(iso);
+  }
+  return [];
+}

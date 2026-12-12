@@ -10,20 +10,27 @@ const site = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 
 export const metadata: Metadata = {
   metadataBase: new URL(site),
-  title: { default: "Entangled Blocks — Every block. A new beginning.", template: "%s · Entangled Blocks" },
-  description: "A new generation of memecoins, born with every Bitcoin block. Launch on Pump.fun; every generation carries a quantum fingerprint you can verify.",
+  title: { default: "QBLOCKS · A new generation. Every Bitcoin block.", template: "%s · QBLOCKS" },
+  description:
+    "Quantum randomness connects Bitcoin blocks to unique generations of memecoins on Solana. Launch on Pump.fun into the open generation and verify every fingerprint.",
+  applicationName: "QBLOCKS",
   openGraph: {
-    title: "Entangled Blocks",
-    description: "A new generation of memecoins, born with every Bitcoin block.",
+    title: "QBLOCKS",
+    description: "A new generation. Every Bitcoin block. Quantum randomness connects Bitcoin blocks to generations of memecoins on Solana.",
     type: "website",
     url: site,
+    siteName: "QBLOCKS",
   },
-  twitter: { card: "summary_large_image", title: "Entangled Blocks", description: "A new generation of memecoins, born with every Bitcoin block." },
-  icons: { icon: "/icon.svg" },
+  twitter: {
+    card: "summary_large_image",
+    title: "QBLOCKS",
+    description: "A new generation. Every Bitcoin block.",
+    site: "@quantumbitblock",
+  },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0A0A0A",
+  themeColor: "#F5F0EA",
   width: "device-width",
   initialScale: 1,
 };

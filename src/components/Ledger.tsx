@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { computeFingerprint, reproduceCommand } from "@/lib/fingerprint";
 import { shortHash, utc } from "@/lib/format";
+import { CopyButton } from "./CopyButton";
 import type { GenerationRow } from "@/lib/queries";
 
 const devnet = process.env.NEXT_PUBLIC_SOLANA_NETWORK !== "mainnet";
@@ -12,17 +13,17 @@ export const PROVIDER_LABEL: Record<string, { name: string; url: string; note: s
   "curby-q": {
     name: "CURBy-Q · CU Boulder & NIST",
     url: "https://random.colorado.edu",
-    note: "Publicly traceable: the round is published on CURBy's signed hash chains.",
+    note: "Quantum hardware (entangled-photon Bell test). Publicly traceable: the round is published on CURBy's signed hash chains.",
   },
   "anu-aqn": {
     name: "ANU Quantum Numbers",
     url: "https://quantumnumbers.anu.edu.au",
-    note: "Recorded as received. That ANU's device produced it is ANU's claim.",
+    note: "Quantum hardware (vacuum fluctuations), as stated by ANU. Recorded exactly as received.",
   },
   "anu-legacy": {
     name: "ANU QRNG",
     url: "https://qrng.anu.edu.au",
-    note: "Recorded as received. That ANU's device produced it is ANU's claim.",
+    note: "Quantum hardware (vacuum fluctuations), as stated by ANU. Recorded exactly as received.",
   },
 };
 
@@ -41,11 +42,11 @@ export function Recompute({ blockHash, quantum, fingerprint }: { blockHash: stri
         {show ? "Hide command" : "Show shell command"}
       </button>
       <span role="status" style={{ fontSize: "var(--fs-small)" }}>
-        {state === "match" && <span style={{ color: "var(--ok)" }}>Matches. Recomputed from the public inputs.</span>}
-        {state === "mismatch" && <span style={{ color: "var(--err)" }}>Does not match the stored fingerprint.</span>}
+        {state === "match" && <span style={{ color: "var(--up)" }}>Matches. Recomputed from the public inputs.</span>}
+        {state === "mismatch" && <span style={{ color: "var(--down)" }}>Does not match the stored fingerprint.</span>}
       </span>
       {show && (
-        <pre className="mono" style={{ width: "100%", margin: 0, whiteSpace: "pre-wrap", overflowWrap: "anywhere", color: "var(--muted)", background: "#0d0d0d", border: "1px solid var(--line)", borderRadius: 4, padding: "0.75rem" }}>
+        <pre className="mono" style={{ width: "100%", margin: 0, whiteSpace: "pre-wrap", overflowWrap: "anywhere", color: "var(--ink-2)", background: "#0d0d0d", border: "1px solid var(--line)", borderRadius: 4, padding: "0.75rem" }}>
           {reproduceCommand(blockHash, quantum)}
         </pre>
       )}
@@ -67,9 +68,9 @@ export function Ledger({
     <div className="ledger">
       <div className="ledger-head">
         <span>{title ?? `Generation ${g.height.toLocaleString("en-US")}`}</span>
-        <span className="pill">
+        <span className={`pill ${g.sealed_at ? "" : "pill-active"}`}>
           <span className={`dot${g.sealed_at ? "" : " dot-live"}`} aria-hidden="true" />
-          {g.sealed_at ? "Sealed" : "Open"}
+          {g.sealed_at ? "Completed" : "Active"}
         </span>
       </div>
       <dl style={{ margin: 0 }}>
@@ -77,14 +78,17 @@ export function Ledger({
           <dt>Bitcoin block hash</dt>
           <dd>
             <span>{g.block_hash}</span>
-            <a className="link" href={`https://mempool.space/block/${g.block_hash}`} target="_blank" rel="noopener noreferrer">
-              mempool.space
-            </a>
+            <span className="row-actions">
+              <CopyButton value={g.block_hash} label="block hash" />
+              <a className="link" href={`https://mempool.space/block/${g.block_hash}`} target="_blank" rel="noopener noreferrer">
+                View on mempool.space
+              </a>
+            </span>
           </dd>
         </div>
         <div className="ledger-row">
           <dt>Block time</dt>
-          <dd>{utc(g.block_time)} · height {g.height.toLocaleString("en-US")}</dd>
+          <dd>{utc(g.block_time)} · height {g.height.toLocaleString("en-US")}{g.opened_at ? ` · recorded ${utc(g.opened_at)}` : ""}</dd>
         </div>
         <div className="ledger-row">
           <dt>Quantum randomness</dt>
@@ -92,9 +96,14 @@ export function Ledger({
             {g.quantum_status === "ready" && g.value_hex && p ? (
               <>
                 <span>{g.value_hex}</span>
-                <span style={{ fontFamily: "var(--font-sans)", color: "var(--muted)" }}>
+                <span className="row-actions">
+                  <CopyButton value={g.value_hex} label="quantum value" />
                   <a className="link" href={p.url} target="_blank" rel="noopener noreferrer">{p.name}</a>
-                  {g.provider_ref ? ` · ${g.provider_ref}` : ""}. {p.note}
+                </span>
+                <span style={{ fontFamily: "var(--font-sans)", color: "var(--ink-2)", fontSize: "var(--fs-sm)" }}>
+                  {g.provider_ref ? `Request ${g.provider_ref}. ` : ""}
+                  {g.provider_time ? `Issued ${utc(g.provider_time)}. ` : ""}
+                  {p.note}
                 </span>
               </>
             ) : (
@@ -106,8 +115,15 @@ export function Ledger({
         </div>
         <div className="ledger-row">
           <dt>Generation fingerprint</dt>
-          <dd style={{ color: g.fingerprint ? "var(--accent)" : undefined }}>
-            {g.fingerprint ?? <span style={{ fontFamily: "var(--font-sans)", color: "var(--muted)" }}>Waiting for quantum randomness</span>}
+          <dd>
+            {g.fingerprint ? (
+              <>
+                <span style={{ color: "var(--orange-ink)" }}>{g.fingerprint}</span>
+                <span className="row-actions"><CopyButton value={g.fingerprint} label="fingerprint" /></span>
+              </>
+            ) : (
+              <span style={{ fontFamily: "var(--font-sans)", color: "var(--ink-2)" }}>Waiting for quantum randomness</span>
+            )}
             {g.reorg_count > 0 && (
               <span style={{ fontFamily: "var(--font-sans)", color: "var(--warn)" }}>
                 Re-derived after a Bitcoin reorganisation ({g.reorg_count}).
@@ -121,10 +137,13 @@ export function Ledger({
             {coin ? (
               <>
                 <span>{coin.mint}</span>
-                <a className="link" href={sol("token", coin.mint)} target="_blank" rel="noopener noreferrer">Solscan</a>
+                <span className="row-actions">
+                  <CopyButton value={coin.mint} label="mint address" />
+                  <a className="link" href={sol("token", coin.mint)} target="_blank" rel="noopener noreferrer">View on Solscan</a>
+                </span>
               </>
             ) : (
-              <span style={{ fontFamily: "var(--font-sans)", color: "var(--muted)" }}>No coins in this generation yet</span>
+              <span style={{ fontFamily: "var(--font-sans)", color: "var(--ink-2)" }}>No coins in this generation yet</span>
             )}
           </dd>
         </div>
@@ -134,10 +153,13 @@ export function Ledger({
             {coin ? (
               <>
                 <span>{shortHash(coin.signature, 16, 16)}</span>
-                <a className="link" href={sol("tx", coin.signature)} target="_blank" rel="noopener noreferrer">Solscan</a>
+                <span className="row-actions">
+                  <CopyButton value={coin.signature} label="transaction signature" />
+                  <a className="link" href={sol("tx", coin.signature)} target="_blank" rel="noopener noreferrer">View on Solscan</a>
+                </span>
               </>
             ) : (
-              <span style={{ fontFamily: "var(--font-sans)", color: "var(--muted)" }}>—</span>
+              <span style={{ fontFamily: "var(--font-sans)", color: "var(--ink-2)" }}>—</span>
             )}
           </dd>
         </div>
@@ -146,7 +168,7 @@ export function Ledger({
           <dd style={{ fontFamily: "var(--font-sans)" }}>
             {g.ts_status === "confirmed" ? (
               <>
-                <span style={{ color: "var(--ok)" }}>Confirmed in Bitcoin block {g.ts_bitcoin_height?.toLocaleString("en-US")}</span>
+                <span style={{ color: "var(--up)" }}>Confirmed in Bitcoin block {g.ts_bitcoin_height?.toLocaleString("en-US")}</span>
                 <a className="link" href={`/api/generation/${g.height}/proof?format=ots`}>Download .ots</a>
                 <a className="link" href={`/api/generation/${g.height}/proof?format=json`}>Committed record</a>
               </>

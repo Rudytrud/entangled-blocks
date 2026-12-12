@@ -256,7 +256,7 @@ export async function fillQuantum(limit = 2): Promise<{ filled: number[]; failed
 
 /**
  * The documented assignment rule: a coin belongs to the newest generation that had opened on
- * Entangled Blocks at the Solana block time of its confirmed creation transaction.
+ * QBLOCKS at the Solana block time of its confirmed creation transaction.
  */
 export async function generationAt(when: Date): Promise<number | null> {
   const row =

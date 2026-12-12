@@ -4,7 +4,10 @@ import { getStatus } from "@/lib/queries";
 import { LaunchForm } from "./LaunchForm";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Launch a coin", description: "Launch a Pump.fun coin into the current Bitcoin generation." };
+export const metadata: Metadata = {
+  title: "Launch a Coin",
+  description: "Launch a Pump.fun memecoin on Solana into the current QBLOCKS generation, opened by the latest Bitcoin block.",
+};
 
 export default async function LaunchPage() {
   let tip = null;
@@ -18,10 +21,11 @@ export default async function LaunchPage() {
   return (
     <div className="page">
       <div className="wrap">
-        <header style={{ maxWidth: "44rem", marginBottom: "clamp(2.5rem, 6vh, 4rem)" }}>
-          <h1 className="h2">Launch a coin.</h1>
-          <p className="lead" style={{ marginTop: "1rem", maxWidth: "40ch" }}>
-            A standard Pump.fun coin, born into the generation of the current Bitcoin block.
+        <header style={{ maxWidth: "46rem" }}>
+          <h1 className="h1">Launch into the next generation.</h1>
+          <p className="lead" style={{ marginTop: "1.25rem", maxWidth: "46ch" }}>
+            A standard Pump.fun coin on Solana. It joins the generation that is open when its transaction lands, which is the latest
+            Bitcoin block&apos;s unless a new block arrives first.
           </p>
         </header>
         <LaunchForm

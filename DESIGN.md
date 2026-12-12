@@ -1,40 +1,36 @@
----
-name: Entangled Blocks
-world: machined-titanium (pinned by brief)
----
+# QBLOCKS design system
 
-# Entangled Blocks design system
+Approved direction: a warm, light, premium technology product (Apple-style product reveal) for a Solana memecoin launchpad.
+The physical Bitcoin coin is the hero; the cube appears only in the brand mark.
 
-A Bitcoin block treated as a physical product: one machined titanium object, studio lit, opened up on scroll. Everything around it stays quiet, monochrome and precise. Orange means one thing: live, or lit from inside.
-
-## Color
-
-| Token | Value | Use |
+## Colour
+| Token | Hex | Use |
 |---|---|---|
-| `--bg` | #0A0A0A | page ground |
-| `--surface` | #141414 | panels, ledger, inputs-adjacent |
-| `--text` | #F5F5F5 | primary text, primary button fill |
-| `--muted` | #929292 | secondary text |
-| `--faint` | #6B6B6B | labels, table heads, unavailable values |
-| `--line` | #262626 | hairlines, borders |
-| `--accent` | #F7931A | live status, fingerprints, focus rings, the lit cell. Never decoration. |
-| `--ok` / `--warn` / `--err` | #8FD18F / #E7B85C / #FF8A7A | verification and form states only |
+| `--bg` | #F5F0EA | Page background |
+| `--bg-2` | #EBE3DA | Secondary surfaces, footer, empty bars |
+| `--surface` | #FBF8F4 / #FFFFFF | Panels, ledger, chart |
+| `--ink` | #111111 | Text, primary buttons |
+| `--ink-2` | #65615D | Supporting text |
+| `--line` | #DCD4CB | Borders and rules |
+| `--orange` | #F7931A | Bitcoin facts only (live block, Q of the wordmark, interval bar) |
+| `--gold` | #C5A16B | The active generation only |
+| `--silver` | #B9B9B7 | Completed generations (mini coins) |
+| `--up` / `--down` | #2C7A4B / #B23A2A | Market performance, restrained |
 
 ## Type
+Geist Sans throughout; Geist Mono only for hashes and addresses. Large editorial headlines (600, −0.04em), tabular numerals
+for every live number. Sentence case everywhere; the hero eyebrow `BITCOIN × QUANTUM × SOLANA` is the single uppercase label.
 
-Geist Sans for every word; Geist Mono only for data: heights, hashes, addresses, times, prices (tabular numerals). Display 6rem max at -0.042em, weight 500. Headings balanced, sentence case, no eyebrows except the scroll-sequence step names (they label a real sequence).
+## Layout
+1440px max width, fluid gutter `clamp(20px, 4.4vw, 64px)`. Sections are separated by space and hairline rules; cards are
+reserved for the live panel, generation cards, the verification ledger and side panels. Radii 8 / 12 / 18px. Soft warm shadows.
 
-## Shape and depth
-
-4px radius on controls, 10px on panels and block tiles. Depth comes from the 3D scene and from material gradients on block tiles, not drop shadows. One primary button style (light fill), one ghost style.
-
-## Components
-
-* **Block tile**: generation height in mono, procedural lattice sigil, fingerprint and coin count; the open generation gets an orange border and warm radial light.
-* **Ledger**: label/value rows for verification data, links to explorers inline, recompute action in the footer.
-* **Sigil**: deterministic isometric 3×3×3 lattice from the fingerprint; one lit cell.
-* **Data strip / kv rows**: hairline-divided cells, label above, mono value.
+## Signature: the coin
+`src/components/coin/coinParts.ts` builds the coin procedurally: Bitcoin face (raised ₿, engraved circuitry), reeded outer ring,
+transmission glass, quantum wave field, circuit layer, Solana rear plate. `CoinCanvas.tsx` maps scroll progress (0–1 over a
+pinned 330vh section, 250vh on phones) to five phases: assembled, rotate, reveal, apart, settle. Reduced motion and no-WebGL
+devices get still renders of the same model (`public/hero`). Posters cover the canvas while WebGL loads.
 
 ## Motion
-
-One authored moment: the scroll sequence (cube rotates, camera approaches, cells part, orange links appear, camera passes through, cells line up as a chain, hand-off to the explorer). Scroll is never captured. Elsewhere motion only answers actions: new block slides into the rail, closing cube assembles once, hover lifts 2px. Reduced motion: still cube, sequence shown as a list.
+One spectacle (the coin). Elsewhere: a flash on a new block, a slide-in for a new generation card, gentle hovers. No particles,
+no parallax backgrounds, no glowing borders.
