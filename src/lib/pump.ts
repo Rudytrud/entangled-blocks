@@ -174,7 +174,7 @@ export async function prepareLaunchTx(p: {
     )) as { result?: { value?: { err: unknown; logs?: string[]; accounts?: Array<{ lamports: number } | null> } }; error?: { message: string } };
     const v = res.result?.value;
     if (res.error) simErr = res.error.message;
-    else if (v?.err) simErr = describeSimError(v.err, v.logs ?? []);
+    else if (v?.err) simErr = describeSimError(v.err, v.logs ?? [], balance);
     else if (v?.accounts?.[0]) {
       const post = v.accounts[0].lamports;
       // Simulation runs the transaction against current state, fee payer debit included.
@@ -199,9 +199,13 @@ export async function prepareLaunchTx(p: {
   };
 }
 
-function describeSimError(err: unknown, logs: string[]): string {
+function describeSimError(err: unknown, logs: string[], balance: number): string {
   const s = JSON.stringify(err);
   const joined = logs.join("\n");
+  // The fee payer has no account on this cluster: the connected wallet holds no SOL on this network.
+  if (balance === 0 || /InvalidAccountForFee|AccountNotFound/.test(s)) {
+    return `The connected wallet has no SOL on Solana ${config.solanaNetwork}. Check that your wallet is set to ${config.solanaNetwork} and that the account you connected is the one holding the SOL.`;
+  }
   if (/insufficient lamports|InsufficientFundsForRent|0x1\b|insufficient funds/i.test(joined + s)) {
     return "Not enough SOL in this wallet to cover the launch.";
   }
