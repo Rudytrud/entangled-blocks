@@ -209,13 +209,44 @@ export async function POST(req: Request) {
         return sig;
       };
       const accounts = await staticLaunchAccounts(conn);
-      const slot = (await conn.getSlot("confirmed")) - 20; // a little behind the tip so any load-balanced node has it in SlotHashes
-      const [createIx, table] = AddressLookupTableProgram.createLookupTable({ authority: payer.publicKey, payer: payer.publicKey, recentSlot: slot });
-      await send([createIx]);
-      for (let i = 0; i < accounts.length; i += 20) {
-        await send([AddressLookupTableProgram.extendLookupTable({ lookupTable: table, authority: payer.publicKey, payer: payer.publicKey, addresses: accounts.slice(i, i + 20) })]);
+      const ALT_PROGRAM = AddressLookupTableProgram.programId;
+      // Reuse a table this wallet already owns (authority sits at byte 22 of the table account).
+      const owned = await conn.getProgramAccounts(ALT_PROGRAM, { filters: [{ memcmp: { offset: 22, bytes: payer.publicKey.toBase58() } }] });
+      let table = owned[0]?.pubkey ?? null;
+      let created = false;
+      if (!table) {
+        const slot = (await conn.getSlot("confirmed")) - 20;
+        const [createIx, t] = AddressLookupTableProgram.createLookupTable({ authority: payer.publicKey, payer: payer.publicKey, recentSlot: slot });
+        await send([createIx]);
+        table = t;
+        created = true;
       }
-      return json({ step, lookupTable: table.toBase58(), accounts: accounts.length });
+      // Wait until the RPC serving us can see the table before extending it.
+      for (let i = 0; i < 15; i++) {
+        const info = await conn.getAccountInfo(table, "confirmed");
+        if (info?.owner.equals(ALT_PROGRAM)) break;
+        await new Promise((r) => setTimeout(r, 1500));
+      }
+      const current = (await conn.getAddressLookupTable(table, { commitment: "confirmed" })).value?.state.addresses ?? [];
+      const missing = accounts.filter((a) => !current.some((c) => c.equals(a)));
+      for (let i = 0; i < missing.length; i += 20) {
+        const batch = missing.slice(i, i + 20);
+        let lastErr: unknown = null;
+        for (let attempt = 0; attempt < 4; attempt++) {
+          try {
+            await send([AddressLookupTableProgram.extendLookupTable({ lookupTable: table, authority: payer.publicKey, payer: payer.publicKey, addresses: batch })]);
+            lastErr = null;
+            break;
+          } catch (e) {
+            lastErr = e;
+            await new Promise((r) => setTimeout(r, 2500));
+          }
+        }
+        if (lastErr) throw lastErr;
+      }
+      const final = (await conn.getAddressLookupTable(table, { commitment: "confirmed" })).value?.state.addresses.length ?? 0;
+      return json({ step, lookupTable: table.toBase58(), created, accounts: accounts.length, inTable: final });
+
     }
 
     return fail(400, "Unknown step");
