@@ -10,7 +10,7 @@ export async function GET() {
   const nd = noDb();
   if (nd) return nd;
   try {
-    after(() => maybeCatchUp().catch(() => {}));
+    after(() => maybeCatchUp().catch((e) => console.error("catch-up failed", e)));
     const s = await getStatus();
     return json({ ...s, serverTime: new Date().toISOString() });
   } catch (e) {

@@ -18,7 +18,7 @@ async function load(): Promise<{ status: Status | null; generations: GenerationR
   if (!config.hasDatabase) return { status: null, generations: [], coins: [], error: "Live data is not configured on this deployment." };
   try {
     // Catch-up (only when the worker is quiet) runs after the response, never in the request path.
-    after(() => maybeCatchUp().catch(() => {}));
+    after(() => maybeCatchUp().catch((e) => console.error("catch-up failed", e)));
     const [status, generations, d] = await Promise.all([getStatus(), listGenerations(16), discover({ limit: 12 })]);
     return { status, generations, coins: d.coins, error: null };
   } catch (e) {

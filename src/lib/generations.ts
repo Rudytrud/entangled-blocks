@@ -296,7 +296,8 @@ export async function maybeCatchUp(): Promise<void> {
     const r = await syncFromProvider({ nonBlocking: true });
     await heartbeat("site-fallback", r.tip, "catch-up from page request");
     await fillQuantum(1);
-  } catch {
-    // Provider down: status endpoints still serve what we have, with its age.
+  } catch (e) {
+    // Provider down or database refused: status endpoints still serve what we have, with its age.
+    console.error("catch-up failed", e);
   }
 }
