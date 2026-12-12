@@ -10,7 +10,7 @@ export const maxDuration = 60;
 
 // DEVNET LAUNCH TEST. Runs the same build → sign → send → verify path the website uses, with a
 // throwaway devnet test wallet (SMOKE_KEYPAIR). Refuses to run on any network but devnet.
-// Steps (POST body {"step": ...}): wallet | metadata | create | alt | createbuy
+// Steps (POST body {"step": ...}): wallet | metadata | create | alt | createbuy | full
 
 function authorised(req: Request): boolean {
   const secret = process.env.CRON_SECRET ?? "";
@@ -62,9 +62,36 @@ export async function POST(req: Request) {
       return json({ step, status: res.status, body: text.slice(0, 400) });
     }
 
-    if (step === "create" || step === "createbuy") {
+    if (step === "create" || step === "createbuy" || step === "full") {
+      let uri = "https://entangled-blocks.vercel.app/brand/qblocks-mark.png";
+      let upload: Record<string, unknown> | null = null;
+      if (step === "full") {
+        // Upload through the site's own launch metadata route, exactly as the Launch form does,
+        // then confirm the metadata JSON and the image both load before using the URI on-chain.
+        const img = await fetch(new URL("/demo/pebl.png", config.siteUrl)).then((r) => r.arrayBuffer());
+        const fd = new FormData();
+        fd.append("name", "QBLOCKS Smoke");
+        fd.append("symbol", "QBSMK");
+        fd.append("description", "Devnet launch test for QBLOCKS. Not a real coin.");
+        fd.append("image", new Blob([img], { type: "image/png" }), "smoke.png");
+        const up = await fetch(new URL("/api/launch/metadata", config.siteUrl), { method: "POST", body: fd, signal: AbortSignal.timeout(20_000) });
+        const upBody = (await up.json()) as { metadataUri?: string; imageUrl?: string; storage?: string; error?: string };
+        if (!up.ok || !upBody.metadataUri) return json({ step, ok: false, stage: "upload", status: up.status, body: upBody });
+        const metaRes = await fetch(upBody.metadataUri);
+        const meta = metaRes.ok ? ((await metaRes.json()) as Record<string, unknown>) : null;
+        const imgRes = upBody.imageUrl ? await fetch(upBody.imageUrl) : null;
+        upload = {
+          storage: upBody.storage,
+          metadataUri: upBody.metadataUri,
+          metadataStatus: metaRes.status,
+          metadata: meta,
+          imageStatus: imgRes?.status ?? null,
+          imageType: imgRes?.headers.get("content-type") ?? null,
+        };
+        if (!meta || !imgRes?.ok) return json({ step, ok: false, stage: "fetch-back", upload });
+        uri = upBody.metadataUri;
+      }
       const mint = Keypair.generate();
-      const uri = "https://entangled-blocks.vercel.app/brand/qblocks-mark.png";
       const t0 = Date.now();
       const prepared = await prepareLaunchTx({
         creator: payer.publicKey,
@@ -72,7 +99,7 @@ export async function POST(req: Request) {
         name: "QBLOCKS Smoke",
         symbol: "QBSMK",
         uri,
-        initialBuySol: step === "createbuy" ? (body.buySol ?? 0.01) : 0,
+        initialBuySol: step !== "create" ? (body.buySol ?? 0.01) : 0,
       });
       if (prepared.estimate.simulationError) return json({ step, ok: false, stage: "simulate", estimate: prepared.estimate });
       const tx = VersionedTransaction.deserialize(Buffer.from(prepared.transactionBase64, "base64"));
@@ -91,6 +118,7 @@ export async function POST(req: Request) {
         mint: mint.publicKey.toBase58(),
         verified,
         ms: Date.now() - t0,
+        upload,
       });
     }
 
