@@ -23,7 +23,7 @@ const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 export async function POST(req: Request) {
   if (!authorised(req)) return fail(401, "Unauthorised");
-  const body = (await req.json().catch(() => ({}))) as { step?: string; buySol?: number; to?: string; sol?: number; name?: string; symbol?: string; description?: string; website?: string; twitter?: string; telegram?: string; imageB64?: string; imageType?: string };
+  const body = (await req.json().catch(() => ({}))) as { step?: string; buySol?: number; to?: string; sol?: number; name?: string; symbol?: string; description?: string; website?: string; twitter?: string; telegram?: string; imageB64?: string; imageType?: string; imagePath?: string };
   const step = body.step ?? "wallet";
   const mainnet = config.solanaNetwork === "mainnet";
   // On mainnet only two read/setup steps run, with the separate ops wallet (OPS_KEYPAIR):
@@ -32,7 +32,15 @@ export async function POST(req: Request) {
   if (step === "draft") {
     // Prepare a coin for the owner to launch: upload its details and image through the site's own
     // metadata route and return a /launch?draft= link. No keys, no transaction, nothing launched.
-    if (!body.name || !body.symbol || !body.imageB64) return fail(400, "name, symbol and imageB64 are required");
+    if (!body.name || !body.symbol || (!body.imageB64 && !body.imagePath)) return fail(400, "name, symbol and an image are required");
+    // imagePath: a file this site serves (e.g. /drafts/coin.png); same origin only.
+    let imageBytes: Buffer;
+    if (body.imagePath) {
+      if (!/^\/drafts\/[a-z0-9-]+\.(png|webp|jpg)$/.test(body.imagePath)) return fail(400, "imagePath must be /drafts/<name>.png");
+      const ir = await fetch(new URL(body.imagePath, config.siteUrl));
+      if (!ir.ok) return fail(400, `image not found at ${body.imagePath}`);
+      imageBytes = Buffer.from(await ir.arrayBuffer());
+    } else imageBytes = Buffer.from(body.imageB64!, "base64");
     const fd = new FormData();
     fd.append("name", body.name);
     fd.append("symbol", body.symbol);
@@ -40,7 +48,7 @@ export async function POST(req: Request) {
     fd.append("website", body.website ?? "");
     fd.append("twitter", body.twitter ?? "");
     fd.append("telegram", body.telegram ?? "");
-    fd.append("image", new Blob([Buffer.from(body.imageB64, "base64")], { type: body.imageType ?? "image/png" }), "coin.png");
+    fd.append("image", new Blob([new Uint8Array(imageBytes)], { type: body.imageType ?? "image/png" }), "coin.png");
     const r = await fetch(new URL("/api/launch/metadata", config.siteUrl), { method: "POST", body: fd, signal: AbortSignal.timeout(25_000) });
     const j = (await r.json()) as { metadataId?: string; metadataUri?: string; storage?: string; error?: string; fields?: unknown };
     if (!r.ok || !j.metadataId) return json({ step, ok: false, status: r.status, body: j });
