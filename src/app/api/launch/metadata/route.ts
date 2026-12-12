@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 30;
 
 // Step 1 of a launch: validate the form, store the image and metadata, and return a metadata URI.
-// Pump.fun's IPFS upload is tried first (so the coin looks native on pump.fun); if it is not
+// With METADATA_STORAGE=pumpfun the old pump.fun IPFS upload is tried first (now defunct); otherwise
 // reachable we host the metadata ourselves at /api/m/<id>.
 
 async function uploadToPumpIpfs(
