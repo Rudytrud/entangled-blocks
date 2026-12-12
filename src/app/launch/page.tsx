@@ -9,7 +9,9 @@ export const metadata: Metadata = {
   description: "Launch a Pump.fun memecoin on Solana into the current QBLOCKS generation, opened by the latest Bitcoin block.",
 };
 
-export default async function LaunchPage() {
+export default async function LaunchPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const sp = await searchParams;
+  const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? null;
   let tip = null;
   if (config.hasDatabase) {
     try {
@@ -32,6 +34,8 @@ export default async function LaunchPage() {
           enabled={config.launchesEnabled && config.hasDatabase}
           network={config.solanaNetwork}
           demo={config.demoMode}
+          draft={one(sp.draft)}
+          draftBuy={one(sp.buy)}
           initialGen={tip ? { height: tip.height, fingerprint: tip.fingerprint, quantum_status: tip.quantum_status, block_time: tip.block_time } : null}
         />
       </div>

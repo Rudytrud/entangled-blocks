@@ -37,7 +37,7 @@ const toB64 = (bytes: Uint8Array) => {
   return btoa(s);
 };
 
-export function LaunchForm({ enabled, network, initialGen, demo = false }: { enabled: boolean; network: "mainnet" | "devnet"; initialGen: Gen; demo?: boolean }) {
+export function LaunchForm({ enabled, network, initialGen, demo = false, draft = null, draftBuy = null }: { enabled: boolean; network: "mainnet" | "devnet"; initialGen: Gen; demo?: boolean; draft?: string | null; draftBuy?: string | null }) {
   const router = useRouter();
   const { publicKey, signTransaction, connected } = useWallet();
   const { setVisible } = useWalletModal();
@@ -56,6 +56,45 @@ export function LaunchForm({ enabled, network, initialGen, demo = false }: { ena
   const prepared = useRef<{ launchId: string; tx: string; mint: Keypair; metadataId: string } | null>(null);
   const meta = useRef<{ id: string; key: string } | null>(null);
   const [final, setFinal] = useState<{ mint: string; signature: string | null; generation: number | null } | null>(null);
+  const [draftState, setDraftState] = useState<"none" | "loading" | "ready" | "failed">(draft ? "loading" : "none");
+
+  // A prepared draft (/launch?draft=<metadataId>&buy=0.1): its details and image were uploaded ahead of
+  // time, so the form fills itself and the existing upload is reused. The visitor still reviews,
+  // connects their wallet and approves; nothing launches without their signature.
+  useEffect(() => {
+    if (!draft || !/^[0-9a-f-]{36}$/.test(draft)) return;
+    let stop = false;
+    (async () => {
+      try {
+        const j = (await fetch(`/api/m/${draft}`).then((r) => (r.ok ? r.json() : Promise.reject(new Error("missing"))))) as Record<string, string>;
+        let blob: Blob | null = null;
+        const local = await fetch(`/api/m/${draft}/image`);
+        if (local.ok) blob = await local.blob();
+        else if (j.image) blob = await fetch(j.image).then((r) => (r.ok ? r.blob() : null));
+        if (!blob || stop) throw new Error("image");
+        const type = blob.type && /^image\//.test(blob.type) ? blob.type : "image/png";
+        const file = new File([blob], `${(j.symbol ?? "coin").toLowerCase()}.${type.split("/")[1]}`, { type, lastModified: 1 });
+        const v = {
+          name: j.name ?? "",
+          symbol: j.symbol ?? "",
+          description: j.description ?? "",
+          website: j.website ?? "",
+          twitter: j.twitter ?? "",
+          telegram: j.telegram ?? "",
+          buy: draftBuy && Number.isFinite(Number(draftBuy)) ? String(Number(draftBuy)) : "",
+        };
+        setValues(v);
+        setImage(file);
+        meta.current = { id: draft, key: JSON.stringify(v) + `${file.name}:${file.size}:${file.lastModified}` };
+        setDraftState("ready");
+      } catch {
+        if (!stop) setDraftState("failed");
+      }
+    })();
+    return () => {
+      stop = true;
+    };
+  }, [draft, draftBuy]);
 
   // Keep the generation panel current while the form is open.
   useEffect(() => {
@@ -386,6 +425,15 @@ export function LaunchForm({ enabled, network, initialGen, demo = false }: { ena
             <strong>Launching is paused</strong> while the launch flow is tested on Solana {network}. You can fill in the form and preview
             your coin; the button unlocks when launches open.
           </p>
+        )}
+        {draftState === "loading" && <p className="notice">Loading the prepared coin…</p>}
+        {draftState === "ready" && phase === "form" && (
+          <p className="notice">
+            <strong>Prepared coin loaded.</strong> Check the details below, then review the launch and approve it in your wallet.
+          </p>
+        )}
+        {draftState === "failed" && (
+          <p className="notice notice-err">This prepared coin could not be loaded. The link may be wrong; you can still fill in the form yourself.</p>
         )}
 
         <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap", alignItems: "center" }}>

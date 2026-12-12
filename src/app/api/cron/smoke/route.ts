@@ -23,12 +23,30 @@ const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 export async function POST(req: Request) {
   if (!authorised(req)) return fail(401, "Unauthorised");
-  const body = (await req.json().catch(() => ({}))) as { step?: string; buySol?: number; to?: string; sol?: number };
+  const body = (await req.json().catch(() => ({}))) as { step?: string; buySol?: number; to?: string; sol?: number; name?: string; symbol?: string; description?: string; website?: string; twitter?: string; telegram?: string; imageB64?: string; imageType?: string };
   const step = body.step ?? "wallet";
   const mainnet = config.solanaNetwork === "mainnet";
   // On mainnet only two read/setup steps run, with the separate ops wallet (OPS_KEYPAIR):
   // "wallet" (address + balance) and "alt" (create the lookup table). Nothing launches or sends.
-  if (mainnet && !["wallet", "alt", "simulate"].includes(step)) return fail(403, "Only the wallet, lookup-table and simulate steps run on mainnet");
+  if (mainnet && !["wallet", "alt", "simulate", "draft"].includes(step)) return fail(403, "Only the wallet, lookup-table and simulate steps run on mainnet");
+  if (step === "draft") {
+    // Prepare a coin for the owner to launch: upload its details and image through the site's own
+    // metadata route and return a /launch?draft= link. No keys, no transaction, nothing launched.
+    if (!body.name || !body.symbol || !body.imageB64) return fail(400, "name, symbol and imageB64 are required");
+    const fd = new FormData();
+    fd.append("name", body.name);
+    fd.append("symbol", body.symbol);
+    fd.append("description", body.description ?? "");
+    fd.append("website", body.website ?? "");
+    fd.append("twitter", body.twitter ?? "");
+    fd.append("telegram", body.telegram ?? "");
+    fd.append("image", new Blob([Buffer.from(body.imageB64, "base64")], { type: body.imageType ?? "image/png" }), "coin.png");
+    const r = await fetch(new URL("/api/launch/metadata", config.siteUrl), { method: "POST", body: fd, signal: AbortSignal.timeout(25_000) });
+    const j = (await r.json()) as { metadataId?: string; metadataUri?: string; storage?: string; error?: string; fields?: unknown };
+    if (!r.ok || !j.metadataId) return json({ step, ok: false, status: r.status, body: j });
+    const buy = body.buySol != null ? `&buy=${encodeURIComponent(String(body.buySol))}` : "";
+    return json({ step, ok: true, metadataId: j.metadataId, metadataUri: j.metadataUri, storage: j.storage, link: `${config.siteUrl}/launch?draft=${j.metadataId}${buy}` });
+  }
   const raw = mainnet ? process.env.OPS_KEYPAIR : process.env.SMOKE_KEYPAIR;
   if (!raw) return fail(500, mainnet ? "OPS_KEYPAIR not set" : "SMOKE_KEYPAIR not set");
   const payer = Keypair.fromSecretKey(Uint8Array.from(JSON.parse(raw)));
