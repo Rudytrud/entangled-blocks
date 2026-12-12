@@ -14,8 +14,15 @@ export const config = {
     if (!v) throw new Error("DATABASE_URL is not set");
     return v;
   },
+  /**
+   * Demo mode serves a fixed sample dataset (src/lib/demo.ts) instead of the database. Set
+   * DEMO_MODE=1 on preview deployments only; it never reads or writes production data.
+   */
+  get demoMode() {
+    return env("DEMO_MODE") === "1";
+  },
   get hasDatabase() {
-    return Boolean(env("DATABASE_URL"));
+    return this.demoMode || Boolean(env("DATABASE_URL"));
   },
   get solanaNetwork(): SolanaNetwork {
     return env("SOLANA_NETWORK") === "mainnet" ? "mainnet" : "devnet";
@@ -29,7 +36,7 @@ export const config = {
     );
   },
   get launchesEnabled() {
-    return env("LAUNCHES_ENABLED") === "true";
+    return !this.demoMode && env("LAUNCHES_ENABLED") === "true";
   },
   get siteUrl() {
     return (env("NEXT_PUBLIC_SITE_URL") ?? "http://localhost:3000").replace(/\/$/, "");

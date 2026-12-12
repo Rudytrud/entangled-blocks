@@ -1,7 +1,7 @@
 import type { PoolClient } from "pg";
 import { recentBlocks, type BtcBlock } from "./bitcoin";
 import { computeFingerprint } from "./fingerprint";
-import { FINGERPRINT_VERSION } from "./config";
+import { config, FINGERPRINT_VERSION } from "./config";
 import { obtainQuantum } from "./quantum";
 import { q, q1, tx } from "./db";
 
@@ -256,7 +256,7 @@ export async function fillQuantum(limit = 2): Promise<{ filled: number[]; failed
 
 /**
  * The documented assignment rule: a coin belongs to the newest generation that had opened on
- * Entangled Blocks at the Solana block time of its confirmed creation transaction.
+ * QBLOCKS at the Solana block time of its confirmed creation transaction.
  */
 export async function generationAt(when: Date): Promise<number | null> {
   const row =
@@ -278,6 +278,7 @@ export async function heartbeat(id: string, tip: number | null, note?: string) {
 
 /** Website fallback: if neither the worker nor a recent request has synced, catch up (bounded). */
 export async function maybeCatchUp(): Promise<void> {
+  if (config.demoMode) return;
   const st = await q1<{ last_seen_at: Date }>(
     "select max(last_seen_at) as last_seen_at from entangled.monitor_state",
   );
@@ -295,7 +296,8 @@ export async function maybeCatchUp(): Promise<void> {
     const r = await syncFromProvider({ nonBlocking: true });
     await heartbeat("site-fallback", r.tip, "catch-up from page request");
     await fillQuantum(1);
-  } catch {
-    // Provider down: status endpoints still serve what we have, with its age.
+  } catch (e) {
+    // Provider down or database refused: status endpoints still serve what we have, with its age.
+    console.error("catch-up failed", e);
   }
 }

@@ -77,6 +77,7 @@ const body = z.object({ launchId: z.string().uuid(), signedTransaction: z.string
 
 // Step 3: receive the fully signed transaction, check it is exactly what we prepared, broadcast it.
 export async function POST(req: Request) {
+  if (config.demoMode) return fail(403, "Launching is disabled in demo mode.");
   const nd = noDb();
   if (nd) return nd;
   if (!config.launchesEnabled) return fail(403, "Launching is paused while the launch flow is being tested.");

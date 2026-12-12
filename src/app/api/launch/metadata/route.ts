@@ -38,6 +38,7 @@ async function uploadToPumpIpfs(
 }
 
 export async function POST(req: Request) {
+  if (config.demoMode) return fail(403, "Launching is disabled in demo mode.");
   const nd = noDb();
   if (nd) return nd;
   if (!(await allow(req, "metadata", 12, 3600))) return fail(429, "Too many uploads from this connection. Try again in an hour.");
@@ -97,7 +98,7 @@ export async function POST(req: Request) {
     metadataId: id,
     metadataUri,
     imageUrl,
-    storage: pump ? "pump.fun IPFS" : "Entangled Blocks",
+    storage: pump ? "pump.fun IPFS" : "QBLOCKS",
     fields: f,
   });
 }

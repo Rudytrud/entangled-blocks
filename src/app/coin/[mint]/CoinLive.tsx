@@ -1,13 +1,20 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { price, usd } from "@/lib/format";
+import { pct, price, usd } from "@/lib/format";
 import type { Market } from "@/lib/market";
 
 type Curve = { progress: number; complete: boolean } | null;
 
-// Price, market cap, volume, curve progress and chart — refreshed every 30 seconds.
-export function CoinLive({ mint, initial, initialCurve }: { mint: string; initial: Market | null; initialCurve: Curve }) {
+const WINDOWS: Array<[keyof Market["change"], string, number]> = [
+  ["m5", "5m", 300_000],
+  ["h1", "1h", 3_600_000],
+  ["h6", "6h", 6 * 3_600_000],
+  ["h24", "24h", 24 * 3_600_000],
+];
+
+// Price, changes, market cap, volume, liquidity and bonding curve, refreshed every 30 seconds.
+export function CoinLive({ mint, initial, initialCurve, launchedAt }: { mint: string; initial: Market | null; initialCurve: Curve; launchedAt: string }) {
   const [m, setM] = useState(initial);
   const [curve, setCurve] = useState(initialCurve);
   useEffect(() => {
@@ -24,16 +31,24 @@ export function CoinLive({ mint, initial, initialCurve }: { mint: string; initia
     return () => clearInterval(id);
   }, [mint]);
 
-  const devnet = process.env.NEXT_PUBLIC_SOLANA_NETWORK !== "mainnet";
+  const ageMs = Date.now() - new Date(launchedAt).getTime();
+  const changes = WINDOWS.filter(([, , span]) => span <= ageMs || span === 300_000).map(([k, label]) => [label, m?.change[k] ?? null] as const);
+
   return (
     <>
-      <dl className="kv">
+      <div className="coin-price">
+        <span className="p">{m?.priceUsd != null ? price(m.priceUsd) : <span className="unavail" style={{ fontSize: "0.6em" }}>Price unavailable</span>}</span>
+        <span style={{ display: "flex", gap: "0.4rem", flexWrap: "wrap" }}>
+          {changes.map(([label, v]) => (
+            <span key={label} className={`pill ${v == null ? "" : v >= 0 ? "pill-live" : "pill-bad"}`} title={`${label} price change`}>
+              {label} {v == null ? "—" : pct(v)}
+            </span>
+          ))}
+        </span>
+      </div>
+      <dl className="kv" style={{ marginTop: "1.5rem" }}>
         <div>
-          <dt>Price</dt>
-          <dd>{price(m?.priceUsd)}</dd>
-        </div>
-        <div>
-          <dt>Market cap</dt>
+          <dt>{m?.isFdv ? "FDV" : "Market cap"}</dt>
           <dd>{usd(m?.marketCapUsd)}</dd>
         </div>
         <div>
@@ -41,38 +56,14 @@ export function CoinLive({ mint, initial, initialCurve }: { mint: string; initia
           <dd>{usd(m?.volume24hUsd)}</dd>
         </div>
         <div>
+          <dt>Liquidity</dt>
+          <dd>{usd(m?.liquidityUsd)}</dd>
+        </div>
+        <div>
           <dt>Bonding curve</dt>
-          <dd>
-            {curve ? (curve.complete ? "Complete · migrated" : `${(curve.progress * 100).toFixed(1)}%`) : "Unavailable"}
-          </dd>
+          <dd>{curve ? (curve.complete ? "Complete" : `${(curve.progress * 100).toFixed(1)}%`) : "Unavailable"}</dd>
         </div>
       </dl>
-      {curve && !curve.complete && (
-        <div className="bar" style={{ marginTop: "0.5rem" }} role="progressbar" aria-valuenow={Math.round(curve.progress * 100)} aria-valuemin={0} aria-valuemax={100} aria-label="Bonding curve progress">
-          <i style={{ width: `${Math.max(1, curve.progress * 100)}%` }} />
-        </div>
-      )}
-      <div className="chart-frame" data-empty={!m?.pairAddress}>
-        {m?.pairAddress ? (
-          <iframe
-            title="Price chart from DEX Screener"
-            src={`https://dexscreener.com/solana/${m.pairAddress}?embed=1&theme=dark&trades=0&info=0`}
-            loading="lazy"
-            referrerPolicy="no-referrer"
-          />
-        ) : (
-          <div className="chart-empty">
-            <p>
-              {devnet
-                ? "Price charts are only available for mainnet coins. This coin lives on Solana devnet."
-                : "The chart appears once DEX Screener lists this coin, usually within a few minutes of its first trades."}
-            </p>
-          </div>
-        )}
-      </div>
-      <p className="muted" style={{ fontSize: "var(--fs-micro)", marginTop: "0.5rem" }}>
-        Market data: DEX Screener. Bonding curve: read from Pump.fun&apos;s on-chain account.
-      </p>
     </>
   );
 }

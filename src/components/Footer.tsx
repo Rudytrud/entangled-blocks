@@ -1,59 +1,55 @@
 import Link from "next/link";
-import { Wordmark } from "./Logo";
+import { Brand } from "./Logo";
+import { FooterStatus } from "./FooterStatus";
 
-// Social and contract links come from environment variables; nothing is invented here.
+const X_URL = "https://x.com/quantumbitblock";
+
 export function Footer() {
-  const x = process.env.NEXT_PUBLIC_X_URL;
   const devnet = process.env.NEXT_PUBLIC_SOLANA_NETWORK !== "mainnet";
+  const cluster = devnet ? "?cluster=devnet" : "";
   return (
     <footer className="footer">
       <div className="wrap">
         <div className="footer-grid">
-          <div>
-            <Link href="/" className="brand" aria-label="Entangled Blocks home">
-              <Wordmark />
+          <div className="footer-about">
+            <Link href="/" className="brand" aria-label="QBLOCKS home">
+              <Brand mark={30} word={16} dark />
             </Link>
-            <p className="muted" style={{ marginTop: "0.75rem", maxWidth: "34ch", fontSize: "var(--fs-small)" }}>
-              Every block. A new beginning.
-            </p>
+            <p>Every Bitcoin block opens a new generation of Solana memecoins, each generation sealed with a verifiable quantum fingerprint.</p>
           </div>
           <div>
-            <p className="foot-h">Product</p>
+            <p className="foot-h">QBLOCKS</p>
             <ul>
-              <li><Link href="/generations">Explore</Link></li>
+              <li><Link href="/explore">Explore</Link></li>
+              <li><Link href="/generations">Generations</Link></li>
               <li><Link href="/launch">Launch</Link></li>
+              <li><Link href="/#technology">Technology</Link></li>
               <li><Link href="/docs">Documentation</Link></li>
-              {x && (
-                <li>
-                  <a href={x} target="_blank" rel="noopener noreferrer">X</a>
-                </li>
-              )}
             </ul>
           </div>
           <div>
-            <p className="foot-h">Bitcoin</p>
+            <p className="foot-h">Explorers</p>
             <ul>
               <li><a href="https://mempool.space" target="_blank" rel="noopener noreferrer">mempool.space</a></li>
+              <li><a href={`https://solscan.io/${cluster}`} target="_blank" rel="noopener noreferrer">Solscan</a></li>
+              <li><a href="https://dexscreener.com/solana" target="_blank" rel="noopener noreferrer">DEX Screener</a></li>
               <li><a href="https://opentimestamps.org" target="_blank" rel="noopener noreferrer">OpenTimestamps</a></li>
             </ul>
           </div>
           <div>
-            <p className="foot-h">Solana</p>
+            <p className="foot-h">Follow</p>
             <ul>
-              <li>
-                <a href={devnet ? "https://solscan.io/?cluster=devnet" : "https://solscan.io"} target="_blank" rel="noopener noreferrer">
-                  Solscan
-                </a>
-              </li>
+              <li><a href={X_URL} target="_blank" rel="noopener noreferrer">X · @quantumbitblock</a></li>
               <li><a href="https://pump.fun" target="_blank" rel="noopener noreferrer">Pump.fun</a></li>
-              <li><a href="https://dexscreener.com/solana" target="_blank" rel="noopener noreferrer">DEX Screener</a></li>
             </ul>
           </div>
         </div>
-        <div className="footer-base">
-          <span>Coins launch through Pump.fun on Solana{devnet ? " · currently on devnet" : ""}. Nothing here is financial advice.</span>
-          <span>Bitcoin data: mempool.space · Quantum randomness: ANU, CURBy</span>
-        </div>
+        <FooterStatus devnet={devnet} />
+        <p className="footer-risk">
+          Memecoins are highly speculative and can lose all of their value. QBLOCKS does not issue, endorse or price any coin; coins are created
+          by their launchers through Pump.fun on Solana. Quantum randomness decides each generation&apos;s fingerprint only; it does not
+          make any coin more valuable or more secure. Nothing on this site is financial advice.
+        </p>
       </div>
     </footer>
   );

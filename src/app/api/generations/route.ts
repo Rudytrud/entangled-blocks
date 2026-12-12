@@ -1,5 +1,5 @@
 import { fail, intParam, json, noDb } from "@/lib/api";
-import { listGenerations } from "@/lib/queries";
+import { listGenerations, searchGenerations } from "@/lib/queries";
 
 export const dynamic = "force-dynamic";
 
@@ -9,7 +9,9 @@ export async function GET(req: Request) {
   const u = new URL(req.url);
   const before = intParam(u.searchParams.get("before"));
   const limit = Math.min(48, intParam(u.searchParams.get("limit")) ?? 12);
+  const query = (u.searchParams.get("q") ?? "").slice(0, 64);
   try {
+    if (query) return json({ generations: await searchGenerations(query, limit) });
     return json({ generations: await listGenerations(limit, before ?? undefined) });
   } catch (e) {
     console.error("generations", e);
