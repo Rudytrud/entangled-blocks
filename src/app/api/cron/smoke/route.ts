@@ -122,6 +122,61 @@ export async function POST(req: Request) {
       });
     }
 
+    if (step === "site") {
+      // The website's own launch path, route by route, in the order LaunchForm calls it:
+      // metadata → prepare → (wallet signs, then mint key) → submit → poll /api/launch/[id].
+      const site = (p: string) => new URL(p, config.siteUrl);
+      const trace: Record<string, unknown> = {};
+      const img = await fetch(site("/demo/orphan.png")).then((r) => r.arrayBuffer());
+      const fd = new FormData();
+      fd.append("name", "QBLOCKS Site Test");
+      fd.append("symbol", "QBTEST");
+      fd.append("description", "End-to-end devnet test of the QBLOCKS launch form. Not a real coin.");
+      fd.append("website", "https://entangled-blocks.vercel.app");
+      fd.append("twitter", "https://x.com/quantumbitblock");
+      fd.append("image", new Blob([img], { type: "image/png" }), "test.png");
+      const m = await fetch(site("/api/launch/metadata"), { method: "POST", body: fd });
+      const mb = (await m.json()) as { metadataId?: string; metadataUri?: string };
+      trace.metadata = { status: m.status, ...mb };
+      if (!m.ok || !mb.metadataId) return json({ step, ok: false, stage: "metadata", trace });
+
+      const mint = Keypair.generate();
+      const p = await fetch(site("/api/launch/prepare"), {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ creator: payer.publicKey.toBase58(), mint: mint.publicKey.toBase58(), metadataId: mb.metadataId, initialBuySol: body.buySol ?? 0.02 }),
+      });
+      const pb = (await p.json()) as { launchId?: string; transaction?: string; version?: string; estimate?: unknown; generation?: unknown; error?: string };
+      trace.prepare = { status: p.status, launchId: pb.launchId, version: pb.version, estimate: pb.estimate, generation: pb.generation, error: pb.error };
+      if (!p.ok || !pb.transaction || !pb.launchId) return json({ step, ok: false, stage: "prepare", trace });
+
+      const tx = VersionedTransaction.deserialize(Buffer.from(pb.transaction, "base64"));
+      tx.sign([payer]);
+      tx.sign([mint]);
+      const s = await fetch(site("/api/launch/submit"), {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ launchId: pb.launchId, signedTransaction: Buffer.from(tx.serialize()).toString("base64") }),
+      });
+      const sb = (await s.json()) as Record<string, unknown>;
+      trace.submit = { status: s.status, ...sb };
+      if (!s.ok) return json({ step, ok: false, stage: "submit", trace });
+
+      let state: Record<string, unknown> = {};
+      for (let i = 0; i < 15; i++) {
+        await new Promise((r) => setTimeout(r, 2000));
+        const g = await fetch(site(`/api/launch/${pb.launchId}`));
+        state = { http: g.status, ...((await g.json()) as Record<string, unknown>) };
+        if (g.status !== 200 || ["confirmed", "failed", "expired"].includes(String(state.status))) break;
+      }
+      trace.poll = state;
+      const page = await fetch(site(`/coin/${mint.publicKey.toBase58()}`));
+      trace.coinPage = page.status;
+      const list = (await fetch(site(`/api/coins?q=${mint.publicKey.toBase58()}&scope=all`)).then((r) => r.json())) as unknown;
+      trace.inDiscover = JSON.stringify(list).includes(mint.publicKey.toBase58());
+      return json({ step, ok: true, mint: mint.publicKey.toBase58(), signature: sb.signature, trace });
+    }
+
     if (step === "alt") {
       const send = async (ixs: TransactionInstruction[]) => {
         const { blockhash, lastValidBlockHeight } = await conn.getLatestBlockhash("confirmed");
