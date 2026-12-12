@@ -1,69 +1,48 @@
-import Image from "next/image";
+import { Stage } from "@/components/stage/Stage";
+import { HowItWorks } from "@/components/HowItWorks";
+import { Explorer } from "@/components/Explorer";
+import { Verification } from "@/components/Verification";
+import { Closing } from "@/components/Closing";
+import { LiveProvider, type Coin } from "@/components/live";
+import { config } from "@/lib/config";
+import { maybeCatchUp } from "@/lib/generations";
+import { after } from "next/server";
+import { marketFor } from "@/lib/market";
+import { getStatus, listGenerations, recentTokens, type GenerationRow, type Status } from "@/lib/queries";
 
-export default function Home() {
+export const dynamic = "force-dynamic";
+export const maxDuration = 60;
+
+async function load(): Promise<{ status: Status | null; generations: GenerationRow[]; coins: Coin[]; error: string | null }> {
+  if (!config.hasDatabase) return { status: null, generations: [], coins: [], error: "Live data is not configured on this deployment." };
+  try {
+    // Catch-up (only when the worker is quiet) runs after the response, never in the request path.
+    after(() => maybeCatchUp().catch(() => {}));
+    const [status, generations, tokens] = await Promise.all([getStatus(), listGenerations(16), recentTokens(12)]);
+    const market = await marketFor(tokens.map((t) => t.mint));
+    return {
+      status,
+      generations,
+      coins: tokens.map((t) => ({ ...t, market: market.get(t.mint) ?? null })),
+      error: null,
+    };
+  } catch (e) {
+    console.error("home load", e);
+    return { status: null, generations: [], coins: [], error: "Live data is temporarily unavailable." };
+  }
+}
+
+export default async function Home() {
+  const initial = await load();
+  const sample = initial.generations.find((g) => g.fingerprint) ?? initial.generations[0];
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+    <LiveProvider initial={initial}>
+      <Stage />
+      {/* The scroll sequence ends with the cells lined up as a chain, which hands off to the live explorer. */}
+      <Explorer />
+      <HowItWorks sample={sample ? { blockHash: sample.block_hash, quantum: sample.value_hex, fingerprint: sample.fingerprint } : null} />
+      <Verification />
+      <Closing />
+    </LiveProvider>
   );
 }

@@ -1,0 +1,130 @@
+import { q, q1 } from "./db";
+
+export type GenerationRow = {
+  height: number;
+  block_hash: string;
+  block_time: string;
+  opened_at: string;
+  sealed_at: string | null;
+  quantum_status: "pending" | "ready";
+  quantum_attempts: number;
+  quantum_last_error: string | null;
+  fingerprint: string | null;
+  fingerprint_version: string | null;
+  reorg_count: number;
+  coin_count: number;
+  provider: string | null;
+  value_hex: string | null;
+  provider_ref: string | null;
+  provider_time: string | null;
+  quantum_fetched_at: string | null;
+  merkle_root: string | null;
+  tx_count: number | null;
+  ts_status: "pending" | "confirmed" | "unavailable" | null;
+  ts_bitcoin_height: number | null;
+  ts_commitment: string | null;
+};
+
+const GEN_SELECT = `
+  select g.height, g.block_hash, b.block_time, g.opened_at, g.sealed_at, g.quantum_status, g.quantum_attempts,
+         g.quantum_last_error, g.fingerprint, g.fingerprint_version, g.reorg_count,
+         (select count(*)::int from entangled.tokens t where t.generation_height = g.height) as coin_count,
+         qr.provider, qr.value_hex, qr.provider_ref, qr.provider_time, qr.fetched_at as quantum_fetched_at,
+         b.merkle_root, b.tx_count,
+         p.status as ts_status, p.bitcoin_height as ts_bitcoin_height, p.commitment_hex as ts_commitment
+    from entangled.generations g
+    join entangled.bitcoin_blocks b on b.hash = g.block_hash
+    left join entangled.quantum_records qr on qr.id = g.quantum_record_id
+    left join entangled.timestamp_proofs p on p.height = g.height`;
+
+function iso<T extends Record<string, unknown>>(r: T): T {
+  const o: Record<string, unknown> = { ...r };
+  for (const k of Object.keys(o)) if (o[k] instanceof Date) o[k] = (o[k] as Date).toISOString();
+  return o as T;
+}
+
+export async function listGenerations(limit = 12, beforeHeight?: number): Promise<GenerationRow[]> {
+  const rows = await q<GenerationRow>(
+    `${GEN_SELECT} ${beforeHeight != null ? "where g.height < $2" : ""} order by g.height desc limit $1`,
+    beforeHeight != null ? [limit, beforeHeight] : [limit],
+  );
+  return rows.map(iso);
+}
+
+export async function getGeneration(height: number): Promise<GenerationRow | null> {
+  const r = await q1<GenerationRow>(`${GEN_SELECT} where g.height = $1`, [height]);
+  return r ? iso(r) : null;
+}
+
+export async function neighbours(height: number): Promise<{ prev: number | null; next: number | null }> {
+  const r = await q1<{ prev: number | null; next: number | null }>(
+    `select (select max(height) from entangled.generations where height < $1) as prev,
+            (select min(height) from entangled.generations where height > $1) as next`,
+    [height],
+  );
+  return { prev: r?.prev ?? null, next: r?.next ?? null };
+}
+
+export type TokenRow = {
+  mint: string;
+  generation_height: number;
+  name: string;
+  symbol: string;
+  description: string;
+  image_url: string | null;
+  metadata_uri: string;
+  website: string | null;
+  twitter: string | null;
+  telegram: string | null;
+  creator: string;
+  signature: string;
+  solana_slot: string;
+  solana_block_time: string;
+  network: string;
+  fingerprint: string | null;
+};
+
+const TOKEN_SELECT = `select t.*, g.fingerprint from entangled.tokens t join entangled.generations g on g.height = t.generation_height`;
+
+export async function recentTokens(limit = 20): Promise<TokenRow[]> {
+  return (await q<TokenRow>(`${TOKEN_SELECT} order by t.solana_block_time desc limit $1`, [limit])).map(iso);
+}
+
+export async function tokensForGeneration(height: number): Promise<TokenRow[]> {
+  return (
+    await q<TokenRow>(`${TOKEN_SELECT} where t.generation_height = $1 order by t.solana_block_time asc`, [height])
+  ).map(iso);
+}
+
+export async function getToken(mint: string): Promise<TokenRow | null> {
+  const r = await q1<TokenRow>(`${TOKEN_SELECT} where t.mint = $1`, [mint]);
+  return r ? iso(r) : null;
+}
+
+export type Status = {
+  tip: GenerationRow | null;
+  totalCoins: number;
+  monitorLastSeen: string | null;
+  monitorSource: string | null;
+};
+
+export async function getStatus(): Promise<Status> {
+  const [tip] = await listGenerations(1);
+  const c = await q1<{ n: number }>("select count(*)::int as n from entangled.tokens");
+  const m = await q1<{ id: string; last_seen_at: Date }>(
+    "select id, last_seen_at from entangled.monitor_state where id <> 'site-claim' order by last_seen_at desc limit 1",
+  );
+  return {
+    tip: tip ?? null,
+    totalCoins: c?.n ?? 0,
+    monitorLastSeen: m ? new Date(m.last_seen_at).toISOString() : null,
+    monitorSource: m?.id ?? null,
+  };
+}
+
+export async function getProof(height: number) {
+  return q1<{ commitment_hex: string; commitment_json: unknown; ots_base64: string | null; status: string; bitcoin_height: number | null }>(
+    "select commitment_hex, commitment_json, ots_base64, status, bitcoin_height from entangled.timestamp_proofs where height = $1",
+    [height],
+  );
+}

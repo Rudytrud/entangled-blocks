@@ -1,36 +1,115 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Entangled Blocks
 
-## Getting Started
+**Every block. A new beginning.** A Solana memecoin launchpad where every Bitcoin block opens a new generation of coins. Each generation gets a fingerprint derived from the block hash and genuine quantum randomness. Coins are standard Pump.fun coins.
 
-First, run the development server:
-
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+```
+Bitcoin block mined ──► monitor (VPS) ──► generation opened, previous sealed
+                                    ├──► quantum randomness (ANU / CURBy) ──► fingerprint
+                                    └──► OpenTimestamps (after sealing)
+Browser ──► /launch ──► Pump.fun create_v2 (signed in the user's wallet) ──► verified on chain ──► recorded in its generation
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Stack
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Part | Choice |
+|---|---|
+| Web | Next.js 16 (App Router), TypeScript, hand-written CSS, Geist |
+| 3D | three.js + React Three Fiber, GSAP ScrollTrigger |
+| Data | Postgres (Supabase) in its own `entangled` schema, server-only access via `DATABASE_URL`, RLS on with no policies |
+| Solana | `@pump-fun/pump-sdk` 4.3.1 (`create_v2`, `createV2AndBuyInstructions`), `@solana/web3.js`, Wallet Standard via wallet-adapter |
+| Bitcoin | mempool.space REST + WebSocket |
+| Quantum | ANU Quantum Numbers (API key), ANU QRNG legacy API, CURBy-Q (`@buff-beacon-project/curby-client`) |
+| Market | DEX Screener `tokens/v1` API, DEX Screener chart embed, Pump.fun bonding curve read on chain |
+| Timestamps | OpenTimestamps (`opentimestamps` npm) |
+| Hosting | Vercel (site + API routes), VPS with pm2 (worker) |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Layout
 
-## Learn More
+```
+src/app/                 pages and API routes
+  page.tsx               homepage (hero, scroll sequence, explorer, how it works, verification, CTA)
+  launch/                launch flow
+  generation/[height]    generation page    generations/  list
+  coin/[mint]            coin page          docs/         documentation
+  api/                   status, generations, coins, coin, sigil, proof, launch (metadata → prepare → submit → status), m (self-hosted metadata)
+src/components/stage/    3D cube, scroll state, glyph textures, static fallback
+src/lib/                 bitcoin, quantum, fingerprint, generations, timestamps, pump, launches, market, queries, validation
+worker/index.mts         the persistent monitor
+scripts/                 migrate.mts, devnet-smoke.mts
+db/migrations/           SQL schema
+```
 
-To learn more about Next.js, take a look at the following resources:
+## Key rules
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+* **Generation assignment.** A coin joins the newest generation that had opened on Entangled Blocks (`generations.opened_at`, the moment the monitor recorded the block) at the Solana block time of its confirmed creation transaction. Implemented in `src/lib/generations.ts → generationAt`.
+* **Fingerprint.** `SHA-256(utf8("entangled-blocks/generation-fingerprint/v1") ‖ 0x00 ‖ block_hash ‖ quantum_value)`, version `eb-fp/1`. Recomputable in the browser and with a shell one-liner.
+* **No fake quantum.** If every provider fails, the generation stays `pending` and the worker retries with backoff. A value already used by another generation is rejected.
+* **Reorgs.** The worker re-checks the last ~12 heights. A replaced block keeps the generation (and its coins), updates the hash, re-derives the fingerprint and keeps history.
+* **Idempotency.** All chain writes run under one Postgres advisory lock with `on conflict` guards; unique constraints on block hash, generation height, token mint and launch signature.
+* **Launch safety.** Mint keypair generated in the browser; wallet signs. The server rebuilds nothing after signing: it checks that the signed transaction contains exactly the prepared instructions (only extra compute-budget instructions are tolerated), broadcasts, waits for confirmation, verifies `create_v2` for that mint, creator and metadata URI plus the bonding-curve account, and only then records the coin.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Deploy
 
-## Deploy on Vercel
+### 1. Database (Supabase)
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Already applied to the Hatchery Supabase project (`entangled` schema, RLS on, no API access). For any other database, apply `db/migrations/001_init.sql` (idempotent) through the SQL editor, or:
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+DATABASE_URL="postgres://…:6543/postgres" npm run migrate
+```
+
+### 2. Website (Vercel)
+
+Create a Vercel project from this repo (install command `npm install --legacy-peer-deps`, already set by `.npmrc`) and set the variables from `.env.example`: at minimum `DATABASE_URL` (Supabase transaction pooler URI, port 6543), `NEXT_PUBLIC_SITE_URL`, `SOLANA_NETWORK`, `SOLANA_RPC_URL`, `IP_HASH_SALT`. `NEXT_PUBLIC_SOLANA_NETWORK` is derived from `SOLANA_NETWORK` at build time. Keep `LAUNCHES_ENABLED=false` until step 4 passes.
+
+Without the worker, the site still catches up on its own: any page view more than a minute after the last heartbeat syncs blocks from mempool.space and requests quantum randomness. The worker gives real-time detection, reorg tracking between page views, and timestamps.
+
+### 3. Worker (VPS, pm2)
+
+```bash
+git clone <repo> entangled-blocks && cd entangled-blocks
+npm ci --legacy-peer-deps
+cp .env.example .env.worker   # fill DATABASE_URL, QUANTUM_PROVIDERS, ANU_QRNG_API_KEY
+pm2 start ecosystem.config.cjs && pm2 save
+pm2 logs entangled-worker
+```
+
+### 4. Devnet launch test, then enable launches
+
+```bash
+solana-keygen new -o ~/.config/solana/devnet.json      # if you don't have one
+solana airdrop 1 --url devnet -k ~/.config/solana/devnet.json
+SOLANA_NETWORK=devnet SOLANA_RPC_URL=https://api.devnet.solana.com KEYPAIR=~/.config/solana/devnet.json npm run smoke:devnet
+```
+
+It prints `VERIFIED` when a real `create_v2` transaction landed and passed the same verification the site uses.
+
+Launches with an initial buy need a one-time address lookup table (create + buy is over Solana's 1,232-byte limit as a legacy transaction):
+
+```bash
+KEYPAIR=~/.config/solana/devnet.json npm run setup:alt          # prints PUMP_LOOKUP_TABLE=...
+PUMP_LOOKUP_TABLE=... SMOKE_BUY_SOL=0.01 KEYPAIR=... npm run smoke:devnet
+```
+
+Put `PUMP_LOOKUP_TABLE` on Vercel. Without it, launches without an initial buy still work and the site says so when a buy is requested. Then set `LAUNCHES_ENABLED=true` on Vercel and redeploy. For mainnet: Helius `SOLANA_RPC_URL`, `SOLANA_NETWORK=mainnet`.
+
+## Integration status
+
+| Integration | Status |
+|---|---|
+| Pump.fun SDK | Built against `@pump-fun/pump-sdk` 4.3.1 type definitions and IDL (`create_v2` discriminator and account order read from the SDK's IDL). Not yet executed on chain from this workspace (no Solana network access here). **Run the devnet smoke test.** Note: the SDK's `devnet` npm tag is `1.31.0-devnet.2`; if the devnet program lags mainnet, the smoke test will say so, and mainnet is the authoritative target. |
+| mempool.space | REST and WebSocket per official docs. Verified live on the deployed site. |
+| ANU Quantum Numbers | Per published API (`x-api-key`, `type=hex16&size=32`). Needs a key. |
+| ANU legacy API | Per published API; throttled (about one request a minute), which is enough for one block every ~10 minutes. |
+| CURBy-Q | Official client `DIRNGClient.latest()`; accepted only when the round is complete and valid. |
+| OpenTimestamps | Official JS library; confirmation is checked against the real block merkle root from mempool.space. |
+| DEX Screener | Public `tokens/v1/solana/{mints}` endpoint, 60 s cache. |
+| Pump.fun IPFS upload | `https://pump.fun/api/ipfs` is not an official, documented API. If it fails, metadata and image are hosted by this site at `/api/m/<id>` automatically. |
+
+## Known limits / not done
+
+* Real on-chain launch not executed yet (needs the devnet smoke test on a machine with Solana access). Transaction building, signing order, signature checks, v0/lookup-table compilation and the create_v2 parser were tested offline against the real SDK.
+* Coin page charts come from the DEX Screener embed and only exist for mainnet coins that DEX Screener lists.
+* Self-hosted metadata (fallback) depends on this site staying online; Pump.fun IPFS (default) does not.
+* Rate limiting is per hashed IP in Postgres (fixed window); put Vercel's firewall in front for heavier abuse.
+* No buybacks, rewards, staking, fee sharing or custody, by design.
