@@ -40,7 +40,7 @@ const LINKS = [
   { href: "/docs", label: "Docs" },
 ];
 
-export function Nav() {
+export function Nav({ demo = false }: { demo?: boolean }) {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   const path = usePathname();
@@ -87,9 +87,9 @@ export function Nav() {
   return (
     <>
       <header className="nav" data-scrolled={scrolled || open}>
-        <div className="wrap nav-inner">
+        <div className="wrap nav-inner" style={{ height: 68 }}>
           <Link href="/" className="brand" aria-label="QBLOCKS home">
-            <Brand />
+            <Brand dark />
           </Link>
           <nav className="nav-links" aria-label="Primary">
             {LINKS.map((l) => (
@@ -123,6 +123,14 @@ export function Nav() {
             </button>
           </div>
         </div>
+        {demo && (
+          <div className="demo-bar" role="note">
+            <div className="wrap">
+              <strong>Demo mode</strong>
+              <span>Sample coins, generations and illustrative market data. Nothing here is a real transaction or quantum result.</span>
+            </div>
+          </div>
+        )}
       </header>
       {open && (
         <div id="nav-sheet" ref={sheet} className="nav-sheet" role="dialog" aria-modal="true" aria-label="Menu">

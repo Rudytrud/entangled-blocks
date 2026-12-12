@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BtcBadge, SearchIcon } from "@/components/Logo";
+import { SearchIcon } from "@/components/Logo";
 import { MiniCoin } from "@/components/MiniCoin";
 import { config } from "@/lib/config";
 import { int, shortHash, shortUtc } from "@/lib/format";
@@ -34,31 +34,26 @@ export default async function GenerationsPage({ searchParams }: { searchParams: 
   return (
     <div className="page">
       <div className="wrap">
-        <header className="gen-explorer-head">
+        <header className="page-head">
           <div>
-            <h1 className="h1">Explore generations.</h1>
-            <p className="lead" style={{ marginTop: "1.25rem" }}>
-              One generation for every Bitcoin block since QBLOCKS started watching the chain. Select one to see its coins and verification record.
-            </p>
+            <h1 className="h2">Generations</h1>
+            <p className="page-sub">One generation per Bitcoin block. Select one to see its coins and verification record.</p>
           </div>
-          <div className="net-card" aria-label="Bitcoin network status">
-            <div className="row">
-              <BtcBadge size={28} />
-              Bitcoin network
-              <span className={`pill ${fresh ? "pill-live" : "pill-warn"}`} style={{ marginLeft: "auto" }}>
-                <span className={`dot ${fresh ? "dot-live" : "dot-warn"}`} aria-hidden="true" />
-                {status ? (fresh ? "Live" : "Delayed") : "Unavailable"}
-              </span>
+          <dl className="stat-row" aria-label="Network status">
+            <div>
+              <dt>Bitcoin network</dt>
+              <dd>
+                <span className={`dot ${status?.demo ? "" : fresh ? "dot-live" : "dot-warn"}`} aria-hidden="true" />
+                {status?.demo ? "Demo data" : status ? (fresh ? "Live" : "Delayed") : "Unavailable"}
+              </dd>
             </div>
-            <div className="nums">
-              <div><div className="k">Current block</div><div className="v">{tip ? `#${int(tip.height)}` : "—"}</div></div>
-              <div><div className="k">Coins in generation</div><div className="v">{tip ? int(tip.coin_count) : "—"}</div></div>
-              <div><div className="k">Coins launched</div><div className="v">{status ? int(status.totalCoins) : "—"}</div></div>
-            </div>
-          </div>
+            <div><dt>{status?.demo ? "Sample generation" : "Current block"}</dt><dd>{tip ? `#${int(tip.height)}` : "—"}</dd></div>
+            <div><dt>Coins in generation</dt><dd>{tip ? int(tip.coin_count) : "—"}</dd></div>
+            <div><dt>Coins launched</dt><dd>{status ? int(status.totalCoins) : "—"}</dd></div>
+          </dl>
         </header>
 
-        <form className="filters" action="/generations" role="search">
+        <form className="filters" action="/generations" role="search" style={{ marginTop: "1.5rem" }}>
           <label className="search" style={{ flexBasis: 420 }}>
             <SearchIcon />
             <span className="sr-only">Search generations</span>
@@ -74,6 +69,7 @@ export default async function GenerationsPage({ searchParams }: { searchParams: 
             <p>{query ? `No generation matches “${query}”. Search by height (e.g. ${tip ? int(tip.height) : "927408"}) or at least 6 characters of a hash.` : "No generations recorded yet. The first opens with the next Bitcoin block the monitor sees."}</p>
           </div>
         ) : (
+          <div className="table-wrap">
           <table className="market-table gen-table" style={{ display: "table" }}>
             <caption className="sr-only">Generations, newest first</caption>
             <thead>
@@ -117,6 +113,7 @@ export default async function GenerationsPage({ searchParams }: { searchParams: 
               })}
             </tbody>
           </table>
+          </div>
         )}
 
         {!query && gens.length === 36 && (

@@ -19,18 +19,30 @@ const toc = [
 export default function Docs() {
   return (
     <div className="page">
+      <div className="wrap">
+        <header className="docs-head">
+          <h1 className="h1">Documentation</h1>
+          <p className="lead">How a Bitcoin block becomes a generation of Solana memecoins, and how to check every step yourself.</p>
+        </header>
+      </div>
       <div className="wrap docs">
-        <aside className="docs-toc" aria-label="On this page">
+        <nav className="docs-toc" aria-label="On this page">
+          <p className="docs-toc-title">On this page</p>
           <ol>
             {toc.map(([id, label]) => (
               <li key={id}><a href={`#${id}`}>{label}</a></li>
             ))}
           </ol>
-        </aside>
+        </nav>
+        <details className="docs-toc-m">
+          <summary>Contents</summary>
+          <ol>
+            {toc.map(([id, label]) => (
+              <li key={id}><a href={`#${id}`}>{label}</a></li>
+            ))}
+          </ol>
+        </details>
         <article className="prose">
-          <h1 className="h1">Documentation</h1>
-          <p className="lead">How a Bitcoin block becomes a generation of Solana memecoins, and how to check every step yourself.</p>
-
           <h2 id="generations">Generations</h2>
           <p>
             A monitor watches Bitcoin through mempool.space. Each time a block is mined, it records the block, opens a new generation

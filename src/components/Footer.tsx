@@ -13,7 +13,7 @@ export function Footer() {
         <div className="footer-grid">
           <div className="footer-about">
             <Link href="/" className="brand" aria-label="QBLOCKS home">
-              <Brand mark={30} word={16} />
+              <Brand mark={30} word={16} dark />
             </Link>
             <p>Every Bitcoin block opens a new generation of Solana memecoins, each generation sealed with a verifiable quantum fingerprint.</p>
           </div>

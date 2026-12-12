@@ -2,6 +2,8 @@ import { fail, isBase58Address, json, noDb } from "@/lib/api";
 import { candlesFor, marketFor, TIMEFRAMES } from "@/lib/market";
 import { getToken } from "@/lib/queries";
 import { allow } from "@/lib/ratelimit";
+import { config } from "@/lib/config";
+import { demo } from "@/lib/demo";
 
 export const dynamic = "force-dynamic";
 
@@ -15,6 +17,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ mint: string }>
   const tf = new URL(req.url).searchParams.get("tf") ?? "5m";
   if (!TIMEFRAMES.includes(tf)) return fail(400, "Unknown timeframe");
   if (!(await getToken(mint))) return fail(404, "Not a QBLOCKS coin");
+  if (config.demoMode) return json({ pool: "demo", candles: demo.candles(mint, tf), source: "Illustrative demo data", demo: true });
   const pool = (await marketFor([mint])).get(mint)?.pairAddress ?? null;
   if (!pool) return json({ pool: null, candles: [], source: null });
   const candles = await candlesFor(pool, tf);

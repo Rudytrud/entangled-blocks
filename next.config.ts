@@ -5,7 +5,10 @@ const nextConfig: NextConfig = {
   images: { unoptimized: true },
   poweredByHeader: false,
   // One source of truth for the network: the browser sees the same value the server uses.
-  env: { NEXT_PUBLIC_SOLANA_NETWORK: process.env.SOLANA_NETWORK === "mainnet" ? "mainnet" : "devnet" },
+  env: {
+    NEXT_PUBLIC_SOLANA_NETWORK: process.env.SOLANA_NETWORK === "mainnet" ? "mainnet" : "devnet",
+    NEXT_PUBLIC_DEMO_MODE: process.env.DEMO_MODE === "1" ? "1" : "0",
+  },
   async headers() {
     return [
       {

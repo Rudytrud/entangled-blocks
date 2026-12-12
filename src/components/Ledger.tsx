@@ -10,6 +10,11 @@ const devnet = process.env.NEXT_PUBLIC_SOLANA_NETWORK !== "mainnet";
 const sol = (kind: "tx" | "account" | "token", id: string) => `https://solscan.io/${kind}/${id}${devnet ? "?cluster=devnet" : ""}`;
 
 export const PROVIDER_LABEL: Record<string, { name: string; url: string; note: string }> = {
+  demo: {
+    name: "Sample value (demo mode)",
+    url: "/docs#quantum",
+    note: "Demo mode: this value was generated for illustration. It did not come from a quantum source.",
+  },
   "curby-q": {
     name: "CURBy-Q · CU Boulder & NIST",
     url: "https://random.colorado.edu",
@@ -64,8 +69,14 @@ export function Ledger({
   title?: string;
 }) {
   const p = g.provider ? PROVIDER_LABEL[g.provider] : null;
+  const demo = g.provider === "demo";
   return (
     <div className="ledger">
+      {demo && (
+        <p className="ledger-demo">
+          Sample record. The block hash, quantum value, fingerprint and addresses below are demo data and cannot be checked on any explorer.
+        </p>
+      )}
       <div className="ledger-head">
         <span>{title ?? `Generation ${g.height.toLocaleString("en-US")}`}</span>
         <span className={`pill ${g.sealed_at ? "" : "pill-active"}`}>
@@ -80,9 +91,11 @@ export function Ledger({
             <span>{g.block_hash}</span>
             <span className="row-actions">
               <CopyButton value={g.block_hash} label="block hash" />
-              <a className="link" href={`https://mempool.space/block/${g.block_hash}`} target="_blank" rel="noopener noreferrer">
-                View on mempool.space
-              </a>
+              {!demo && (
+                <a className="link" href={`https://mempool.space/block/${g.block_hash}`} target="_blank" rel="noopener noreferrer">
+                  View on mempool.space
+                </a>
+              )}
             </span>
           </dd>
         </div>
@@ -98,7 +111,7 @@ export function Ledger({
                 <span>{g.value_hex}</span>
                 <span className="row-actions">
                   <CopyButton value={g.value_hex} label="quantum value" />
-                  <a className="link" href={p.url} target="_blank" rel="noopener noreferrer">{p.name}</a>
+                  {demo ? <span className="pill pill-warn">{p.name}</span> : <a className="link" href={p.url} target="_blank" rel="noopener noreferrer">{p.name}</a>}
                 </span>
                 <span style={{ fontFamily: "var(--font-sans)", color: "var(--ink-2)", fontSize: "var(--fs-sm)" }}>
                   {g.provider_ref ? `Request ${g.provider_ref}. ` : ""}
@@ -139,7 +152,7 @@ export function Ledger({
                 <span>{coin.mint}</span>
                 <span className="row-actions">
                   <CopyButton value={coin.mint} label="mint address" />
-                  <a className="link" href={sol("token", coin.mint)} target="_blank" rel="noopener noreferrer">View on Solscan</a>
+                  {!demo && <a className="link" href={sol("token", coin.mint)} target="_blank" rel="noopener noreferrer">View on Solscan</a>}
                 </span>
               </>
             ) : (
@@ -155,7 +168,7 @@ export function Ledger({
                 <span>{shortHash(coin.signature, 16, 16)}</span>
                 <span className="row-actions">
                   <CopyButton value={coin.signature} label="transaction signature" />
-                  <a className="link" href={sol("tx", coin.signature)} target="_blank" rel="noopener noreferrer">View on Solscan</a>
+                  {!demo && <a className="link" href={sol("tx", coin.signature)} target="_blank" rel="noopener noreferrer">View on Solscan</a>}
                 </span>
               </>
             ) : (
@@ -179,6 +192,8 @@ export function Ledger({
               </>
             ) : g.ts_status === "unavailable" ? (
               <span className="muted">Verification unavailable for this generation.</span>
+            ) : demo ? (
+              <span className="muted">Not available for sample generations.</span>
             ) : (
               <span className="muted">{g.sealed_at ? "Queued. Stamped about 15 minutes after sealing." : "Stamped after this generation is sealed."}</span>
             )}

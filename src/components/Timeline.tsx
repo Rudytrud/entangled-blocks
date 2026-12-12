@@ -7,7 +7,7 @@ import { MiniCoin } from "./MiniCoin";
 import { int, shortUtc } from "@/lib/format";
 
 export function Timeline() {
-  const { generations, newestHeight, error } = useLive();
+  const { generations, newestHeight, error, status } = useLive();
   const track = useRef<HTMLDivElement>(null);
   const [edges, setEdges] = useState({ start: true, end: true });
   // Oldest on the left, the open generation on the right.
@@ -34,7 +34,10 @@ export function Timeline() {
         <div className="section-head">
           <div>
             <h2 id="gens-title" className="h2">Explore generations.</h2>
-            <p className="lead">One generation per Bitcoin block. Open a generation to see its coins and how it was formed.</p>
+            <p className="lead">
+              One generation per Bitcoin block. Open a generation to see its coins and how it was formed.
+              {status?.demo && <span className="pill pill-warn" style={{ marginLeft: 8, verticalAlign: "middle" }}>Sample generations</span>}
+            </p>
           </div>
           <div className="timeline-nav">
             <button className="icon-btn" onClick={() => go(-1)} disabled={edges.start} aria-label="Earlier generations">

@@ -283,6 +283,7 @@ const curveCache = new Map<string, { at: number; v: { progress: number; complete
 
 /** Bonding-curve progress from chain state, cached 15 s per mint. null when unavailable. */
 export async function curveProgress(mint: string): Promise<{ progress: number; complete: boolean } | null> {
+  if (config.demoMode) return null;
   const hit = curveCache.get(mint);
   if (hit && Date.now() - hit.at < 15_000) return hit.v;
   const v = await readCurve(mint);

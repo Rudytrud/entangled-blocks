@@ -13,6 +13,7 @@ export function ipHash(req: Request): string {
 
 /** Fixed-window limiter stored in Postgres. Returns true when the request is allowed. */
 export async function allow(req: Request, name: string, limit: number, windowSec: number): Promise<boolean> {
+  if (config.demoMode) return true;
   const bucket = `${name}:${ipHash(req)}`;
   const row = await q1<{ hits: number }>(
     `insert into entangled.rate_limits (bucket, window_start, hits)

@@ -20,6 +20,7 @@ const body = z.object({
 // Step 2: build the unsigned Pump.fun transaction. The browser holds the mint keypair; the wallet
 // signs. We store the exact message so a submitted transaction can be checked against it.
 export async function POST(req: Request) {
+  if (config.demoMode) return fail(403, "Launching is disabled in demo mode.");
   const nd = noDb();
   if (nd) return nd;
   if (!config.launchesEnabled) return fail(403, "Launching is paused while the launch flow is being tested.");

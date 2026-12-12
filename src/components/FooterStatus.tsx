@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-type S = { tip: { height: number } | null; monitorLastSeen: string | null } | null;
+type S = { tip: { height: number } | null; monitorLastSeen: string | null; demo?: boolean } | null;
 
 // Honest network status: what our monitor last reported, fetched once on load.
 export function FooterStatus({ devnet }: { devnet: boolean }) {
@@ -21,8 +21,10 @@ export function FooterStatus({ devnet }: { devnet: boolean }) {
   return (
     <div className="footer-status" aria-live="polite">
       <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-        <span className={`dot ${s === "loading" ? "" : fresh ? "dot-ok" : "dot-warn"}`} aria-hidden="true" />
-        {s === "loading"
+        <span className={`dot ${s === "loading" || (typeof s === "object" && s?.demo) ? "" : fresh ? "dot-ok" : "dot-warn"}`} aria-hidden="true" />
+        {typeof s === "object" && s?.demo
+          ? "Demo mode · sample generations and coins"
+          : s === "loading"
           ? "Checking network status…"
           : s === "off"
             ? "Live data unavailable on this deployment"

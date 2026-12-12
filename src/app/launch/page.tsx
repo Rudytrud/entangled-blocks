@@ -31,6 +31,7 @@ export default async function LaunchPage() {
         <LaunchForm
           enabled={config.launchesEnabled && config.hasDatabase}
           network={config.solanaNetwork}
+          demo={config.demoMode}
           initialGen={tip ? { height: tip.height, fingerprint: tip.fingerprint, quantum_status: tip.quantum_status, block_time: tip.block_time } : null}
         />
       </div>

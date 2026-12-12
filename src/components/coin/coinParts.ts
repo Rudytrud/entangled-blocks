@@ -27,9 +27,9 @@ const R_IN = 1.05;
 export const FACE_Z = 0.1;
 const HALF = 0.135;
 
-const GOLD = new THREE.Color("#c99d62");
-const CHAMPAGNE = new THREE.Color("#c9a56c");
-const SILVER = new THREE.Color("#c4c3bf");
+const GOLD = new THREE.Color("#c7a573");
+const CHAMPAGNE = new THREE.Color("#c9ad80");
+const SILVER = new THREE.Color("#cbcac6");
 
 /* ----------------------------------------------------------------------------------------- */
 /* Canvas helpers                                                                             */
@@ -113,78 +113,110 @@ function tex(c: HTMLCanvasElement, color = false, aniso = 8) {
 }
 
 /**
- * Engraved circuitry for the Bitcoin face: traces leave the centre at 45° steps and end in pads,
- * a ring of machined slots runs near the edge. White = surface, dark = engraved.
+ * The Bitcoin face surface, drawn three times with the same geometry: a height map (engraved
+ * traces sink, the legend ring and pads rise), a shade map (grooves darker, raised parts bright)
+ * and a roughness map (raised parts polished, the field satin-brushed, grooves matte).
  */
-function faceEngraving(size: number) {
-  const [c, ctx] = canvas(size);
-  const s = size / 2;
-  const r = rng(21_000_000);
-  ctx.fillStyle = "#fff";
-  ctx.fillRect(0, 0, size, size);
-  ctx.translate(s, s);
-  ctx.strokeStyle = "#000";
-  ctx.fillStyle = "#000";
-  ctx.lineCap = "square";
-  ctx.lineJoin = "miter";
-
-  // Concentric guide grooves.
-  ctx.lineWidth = size * 0.0028;
-  for (const rr of [0.965, 0.905, 0.62]) {
-    ctx.beginPath();
-    ctx.arc(0, 0, rr * s, 0, Math.PI * 2);
-    ctx.stroke();
-  }
-  // Slot ring (like the edge legend on a minted coin, abstracted).
-  const slots = 96;
-  for (let i = 0; i < slots; i++) {
-    const a = (i / slots) * Math.PI * 2;
-    const long = r() > 0.55;
-    ctx.save();
-    ctx.rotate(a);
-    ctx.fillRect(0.915 * s, -size * 0.0035, (long ? 0.04 : 0.024) * s, size * 0.007);
-    ctx.restore();
-  }
-  // Traces: start between r 0.36 and 0.5 (around the ₿), run outward with one 45° bend, end in a pad.
-  ctx.lineWidth = size * 0.0042;
-  const traces = 96;
-  for (let i = 0; i < traces; i++) {
-    const a = (i / traces) * Math.PI * 2 + (r() - 0.5) * 0.03;
-    const r0 = 0.38 + r() * 0.12;
-    const r1 = 0.6 + r() * 0.14;
-    const r2 = Math.min(0.86, r1 + 0.06 + r() * 0.12);
-    const bend = (r() > 0.5 ? 1 : -1) * (Math.PI / 4) * 0.12;
-    const p0 = [Math.cos(a) * r0 * s, Math.sin(a) * r0 * s];
-    const p1 = [Math.cos(a) * r1 * s, Math.sin(a) * r1 * s];
-    const p2 = [Math.cos(a + bend) * r2 * s, Math.sin(a + bend) * r2 * s];
-    ctx.beginPath();
-    ctx.moveTo(p0[0], p0[1]);
-    ctx.lineTo(p1[0], p1[1]);
-    ctx.lineTo(p2[0], p2[1]);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(p2[0], p2[1], size * 0.0055, 0, Math.PI * 2);
-    ctx.fill();
-    if (r() > 0.6) {
+function faceSurface(size: number) {
+  const LEGEND = "QBLOCKS \u00b7 BITCOIN \u00d7 QUANTUM \u00d7 SOLANA \u00b7 ONE GENERATION FOR EVERY BLOCK \u00b7 VERIFIABLE \u00b7 ";
+  type Pal = { field: string; groove: string; raised: string };
+  const draw = (pal: Pal) => {
+    const [c, ctx] = canvas(size);
+    const s = size / 2;
+    const r = rng(21_000_000);
+    ctx.fillStyle = pal.field;
+    ctx.fillRect(0, 0, size, size);
+    ctx.translate(s, s);
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    // Outer machined step and fine tick ring.
+    ctx.strokeStyle = pal.groove;
+    ctx.lineWidth = size * 0.0022;
+    for (const rr of [0.985, 0.952, 0.835, 0.6]) {
       ctx.beginPath();
-      ctx.arc(p0[0], p0[1], size * 0.005, 0, Math.PI * 2);
+      ctx.arc(0, 0, rr * s, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.fillStyle = pal.groove;
+    for (let i = 0; i < 240; i++) {
+      ctx.save();
+      ctx.rotate((i / 240) * Math.PI * 2);
+      ctx.fillRect(0.958 * s, -size * 0.0011, (i % 5 === 0 ? 0.022 : 0.012) * s, size * 0.0022);
+      ctx.restore();
+    }
+    // Raised legend between the two rings.
+    ctx.fillStyle = pal.raised;
+    ctx.font = `600 ${Math.round(size * 0.036)}px "Helvetica Neue", Arial, sans-serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    // Lay the legend out by measured glyph widths, then spread the slack evenly around the ring.
+    const R = 0.893 * s;
+    const chars = [...LEGEND];
+    const widths = chars.map((ch) => ctx.measureText(ch).width);
+    const total = widths.reduce((a, b) => a + b, 0);
+    const extra = (Math.PI * 2 * R - total) / chars.length;
+    let ang = -Math.PI / 2;
+    chars.forEach((ch, k) => {
+      const w = widths[k] + extra;
+      ctx.save();
+      ctx.rotate(ang + w / 2 / R);
+      ctx.translate(R, 0);
+      ctx.rotate(Math.PI / 2);
+      ctx.fillText(ch, 0, 0);
+      ctx.restore();
+      ang += w / R;
+    });
+    // Engraved circuitry: traces leave the centre, bend once at 45 degrees and end in raised pads.
+    const traces = 112;
+    for (let i = 0; i < traces; i++) {
+      const a = (i / traces) * Math.PI * 2 + (r() - 0.5) * 0.02;
+      const r0 = 0.36 + r() * 0.1;
+      const r1 = 0.56 + r() * 0.12;
+      const r2 = Math.min(0.8, r1 + 0.05 + r() * 0.1);
+      const bend = (r() > 0.5 ? 1 : -1) * 0.1;
+      const p0 = [Math.cos(a) * r0 * s, Math.sin(a) * r0 * s];
+      const p1 = [Math.cos(a) * r1 * s, Math.sin(a) * r1 * s];
+      const p2 = [Math.cos(a + bend) * r2 * s, Math.sin(a + bend) * r2 * s];
+      ctx.strokeStyle = pal.groove;
+      ctx.lineWidth = size * 0.0032;
+      ctx.beginPath();
+      ctx.moveTo(p0[0], p0[1]);
+      ctx.lineTo(p1[0], p1[1]);
+      ctx.lineTo(p2[0], p2[1]);
+      ctx.stroke();
+      // Pad: a groove ring with a raised centre.
+      ctx.fillStyle = pal.groove;
+      ctx.beginPath();
+      ctx.arc(p2[0], p2[1], size * 0.0065, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = pal.raised;
+      ctx.beginPath();
+      ctx.arc(p2[0], p2[1], size * 0.0035, 0, Math.PI * 2);
       ctx.fill();
     }
-  }
-  // Fine chip-like rectangles in the ring band.
-  for (let i = 0; i < 24; i++) {
-    const a = (i / 24) * Math.PI * 2 + Math.PI / 24;
-    ctx.save();
-    ctx.rotate(a);
-    ctx.fillRect(0.83 * s, -size * 0.006, size * 0.018, size * 0.012);
-    ctx.restore();
-  }
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  // Soften slightly so the normal map has rounded groove walls.
-  const [b, bctx] = canvas(size);
-  bctx.filter = `blur(${Math.max(1, size / 1024)}px)`;
-  bctx.drawImage(c, 0, 0);
-  return b;
+    // Raised contact blocks in the inner band.
+    for (let i = 0; i < 32; i++) {
+      ctx.save();
+      ctx.rotate((i / 32) * Math.PI * 2 + Math.PI / 32);
+      ctx.fillStyle = pal.groove;
+      ctx.fillRect(0.805 * s, -size * 0.0062, size * 0.016, size * 0.0124);
+      ctx.fillStyle = pal.raised;
+      ctx.fillRect(0.808 * s, -size * 0.0042, size * 0.01, size * 0.0084);
+      ctx.restore();
+    }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    return c;
+  };
+  const soften = (c: HTMLCanvasElement, px: number) => {
+    const [b, bctx] = canvas(size);
+    bctx.filter = `blur(${px}px)`;
+    bctx.drawImage(c, 0, 0);
+    return b;
+  };
+  const height = soften(draw({ field: "#999", groove: "#000", raised: "#fff" }), Math.max(1, size / 900));
+  const shade = draw({ field: "#e6e6e6", groove: "#7a7a7a", raised: "#ffffff" });
+  const rough = draw({ field: "#7a7a7a", groove: "#b0b0b0", raised: "#2a2a2a" });
+  return { height, shade, rough };
 }
 
 /** Reeded edge: fine vertical ridges around the circumference. */
@@ -370,8 +402,8 @@ function glyphGeometry(d: string, targetHeight: number, depth: number, bevel: nu
 
 export function buildCoin(tier: Tier): CoinParts {
   const hi = tier === "high";
-  const seg = hi ? 160 : 96;
-  const texSize = hi ? 2048 : 1024;
+  const seg = hi ? 192 : 128;
+  const texSize = hi ? 2048 : 1536;
   const disposables: Array<{ dispose: () => void }> = [];
   const keep = <T extends { dispose: () => void }>(x: T) => {
     disposables.push(x);
@@ -381,19 +413,12 @@ export function buildCoin(tier: Tier): CoinParts {
   const root = new THREE.Group();
 
   // Shared maps.
-  const engraving = faceEngraving(texSize);
-  const faceNormal = keep(tex(heightToNormal(engraving, hi ? 3.2 : 2.4)));
-  // Colour multiplier: grooves at ~55% brightness, never black.
-  const [shade, sctx] = canvas(texSize);
-  sctx.fillStyle = "#fff";
-  sctx.fillRect(0, 0, texSize, texSize);
-  sctx.globalAlpha = 0.45;
-  sctx.drawImage(engraving, 0, 0);
-  const faceAo = keep(tex(shade, true));
+  const surface = faceSurface(texSize);
+  const faceNormal = keep(tex(heightToNormal(surface.height, hi ? 3.4 : 2.8)));
+  const faceAo = keep(tex(surface.shade, true));
+  const faceRough = keep(tex(surface.rough));
   const anisoMap = keep(tex(circularAnisotropy(hi ? 512 : 256)));
-  const reed = keep(tex(reededEdge(2048, 220)));
-  reed.wrapS = THREE.RepeatWrapping;
-  const reedNormal = keep(tex(heightToNormal(reededEdge(2048, 220), 3)));
+  const reedNormal = keep(tex(heightToNormal(reededEdge(4096, 360), 3.2)));
   reedNormal.wrapS = THREE.RepeatWrapping;
 
   /* Face (Bitcoin) ------------------------------------------------------------------------ */
@@ -402,15 +427,15 @@ export function buildCoin(tier: Tier): CoinParts {
     new THREE.MeshPhysicalMaterial({
       color: GOLD,
       metalness: 1,
-      roughness: 0.36,
+      roughness: 0.9,
+      roughnessMap: faceRough,
       normalMap: faceNormal,
       normalScale: new THREE.Vector2(1, 1),
-      // The engraving map doubles as a colour multiplier: grooves read slightly darker.
       map: faceAo,
-      anisotropy: 0.55,
+      anisotropy: 0.7,
       anisotropyMap: anisoMap,
-      clearcoat: 0.25,
-      clearcoatRoughness: 0.35,
+      clearcoat: 0.15,
+      clearcoatRoughness: 0.3,
     }),
   );
   const faceEdgeMat = keep(new THREE.MeshPhysicalMaterial({ color: CHAMPAGNE, metalness: 1, roughness: 0.32 }));
@@ -422,14 +447,14 @@ export function buildCoin(tier: Tier): CoinParts {
   face.add(faceCaps, faceSide);
   const glyphMat = keep(
     new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color("#f2c574"),
+      color: new THREE.Color("#e8cd98"),
       metalness: 1,
-      roughness: 0.22,
-      clearcoat: 0.6,
-      clearcoatRoughness: 0.12,
+      roughness: 0.17,
+      clearcoat: 0.7,
+      clearcoatRoughness: 0.08,
     }),
   );
-  const glyph = keep(glyphGeometry(BITCOIN_GLYPH, 1.22, 0.045, 0.016, hi ? 14 : 8));
+  const glyph = keep(glyphGeometry(BITCOIN_GLYPH, 1.18, 0.05, 0.02, hi ? 18 : 12));
   const glyphMesh = new THREE.Mesh(glyph, glyphMat);
   glyphMesh.position.z = 0.025;
   face.add(glyphMesh);
@@ -459,7 +484,7 @@ export function buildCoin(tier: Tier): CoinParts {
       clearcoatRoughness: 0.2,
     }),
   );
-  const goldRingMat = keep(new THREE.MeshPhysicalMaterial({ color: CHAMPAGNE, metalness: 1, roughness: 0.24 }));
+  const goldRingMat = keep(new THREE.MeshPhysicalMaterial({ color: CHAMPAGNE, metalness: 1, roughness: 0.16, clearcoat: 0.5, clearcoatRoughness: 0.1 }));
   const ringBody = keep(
     revolve(
       [
@@ -490,7 +515,7 @@ export function buildCoin(tier: Tier): CoinParts {
     new THREE.MeshPhysicalMaterial({
       color: SILVER,
       metalness: 1,
-      roughness: 0.28,
+      roughness: 0.24,
       normalMap: reedNormal,
       normalScale: new THREE.Vector2(1.2, 1.2),
     }),

@@ -20,11 +20,11 @@ export function Wordmark({ height = 19, dark = false }: { height?: number; dark?
   );
 }
 
-export function Brand({ mark = 34, word = 19 }: { mark?: number; word?: number }) {
+export function Brand({ mark = 34, word = 19, dark = false }: { mark?: number; word?: number; dark?: boolean }) {
   return (
     <>
       <LogoMark size={mark} />
-      <Wordmark height={word} />
+      <Wordmark height={word} dark={dark} />
     </>
   );
 }

@@ -46,7 +46,7 @@ export default async function GenerationPage({ params }: P) {
         </nav>
 
         <header style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "1.5rem", marginTop: "1.25rem" }}>
-          <MiniCoin active={active} size={96} />
+          <MiniCoin active={active} size={72} />
           <div style={{ flex: "1 1 320px" }}>
             <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
               <span className={`pill ${active ? "pill-active" : ""}`}>
@@ -55,7 +55,7 @@ export default async function GenerationPage({ params }: P) {
               </span>
               {g.reorg_count > 0 && <span className="pill pill-warn">Re-derived after a reorganisation</span>}
             </div>
-            <h1 className="h1" style={{ marginTop: "0.75rem" }}>
+            <h1 className="h2" style={{ marginTop: "0.6rem" }}>
               Generation <span className="tnum">#{int(height)}</span>
             </h1>
           </div>
@@ -65,7 +65,12 @@ export default async function GenerationPage({ params }: P) {
           </div>
         </header>
 
-        <dl className="kv" style={{ marginTop: "2rem" }}>
+        {g.provider === "demo" && (
+          <p className="notice notice-warn" style={{ marginTop: "1.25rem" }}>
+            <strong>Sample generation.</strong> Demo data: its block hash, quantum value and coins are illustrative.
+          </p>
+        )}
+        <dl className="kv" style={{ marginTop: "1.75rem" }}>
           <div><dt>Bitcoin block</dt><dd>#{int(height)}</dd></div>
           <div><dt>Opened</dt><dd style={{ fontSize: "var(--fs-md)" }}>{shortUtc(g.opened_at)}</dd></div>
           <div><dt>{active ? "Status" : "Sealed"}</dt><dd style={{ fontSize: "var(--fs-md)" }}>{g.sealed_at ? shortUtc(g.sealed_at) : "Open now"}</dd></div>

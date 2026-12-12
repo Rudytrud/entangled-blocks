@@ -5,6 +5,7 @@ import "./globals.css";
 import { Nav } from "@/components/Nav";
 import { Footer } from "@/components/Footer";
 import { WalletProviders } from "@/components/WalletProviders";
+import { config } from "@/lib/config";
 
 const site = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 
@@ -37,11 +38,11 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${GeistSans.variable} ${GeistMono.variable}`}>
+    <html lang="en" className={`${GeistSans.variable} ${GeistMono.variable}${config.demoMode ? " demo" : ""}`}>
       <body>
         <a href="#main" className="skip-link">Skip to content</a>
         <WalletProviders>
-          <Nav />
+          <Nav demo={config.demoMode} />
           <main id="main">{children}</main>
           <Footer />
         </WalletProviders>

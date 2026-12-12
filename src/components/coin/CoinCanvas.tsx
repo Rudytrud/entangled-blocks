@@ -24,7 +24,7 @@ type Layout = {
 function layoutFor(aspect: number): Layout {
   if (aspect < 0.8) {
     // Portrait phones: headline above, coin in the lower half; the exploded stack is shown smaller.
-    return { ax: 0, ay: -0.62, aScale: 0.64, ex: 0.02, ey: -0.42, eScale: 0.36, camZ: 8.4, yaw: -0.5 };
+    return { ax: 0, ay: -0.46, aScale: 0.6, ex: 0.02, ey: -0.36, eScale: 0.36, camZ: 8.4, yaw: -0.5 };
   }
   if (aspect < 1.25) {
     return { ax: 0.55, ay: -0.5, aScale: 0.8, ex: 0.3, ey: -0.2, eScale: 0.55, camZ: 8, yaw: -0.6 };
@@ -153,79 +153,32 @@ function Coin({ tier, onReady }: { tier: Tier; onReady?: () => void }) {
   );
 }
 
-function backdropTexture(w: number, h: number) {
-  // The same warm studio sweep the page uses behind the hero: a soft key from the upper right and
-  // diagonal light falling across a cream wall.
-  const c = document.createElement("canvas");
-  c.width = w;
-  c.height = h;
-  const x = c.getContext("2d")!;
-  const base = x.createLinearGradient(0, 0, 0, h);
-  base.addColorStop(0, "#f7f1ea");
-  base.addColorStop(0.62, "#f1e8de");
-  base.addColorStop(1, "#e6d9cb");
-  x.fillStyle = base;
-  x.fillRect(0, 0, w, h);
-  const key = x.createRadialGradient(w * 0.72, h * 0.28, 0, w * 0.72, h * 0.28, w * 0.55);
-  key.addColorStop(0, "rgba(255,252,247,0.95)");
-  key.addColorStop(1, "rgba(255,252,247,0)");
-  x.fillStyle = key;
-  x.fillRect(0, 0, w, h);
-  x.save();
-  x.globalCompositeOperation = "screen";
-  x.filter = `blur(${Math.round(w / 40)}px)`;
-  for (const [o, wd, a] of [
-    [0.12, 0.07, 0.35],
-    [0.3, 0.05, 0.25],
-    [0.46, 0.09, 0.18],
-  ]) {
-    x.fillStyle = `rgba(255,250,242,${a})`;
-    x.beginPath();
-    x.moveTo(w * o, 0);
-    x.lineTo(w * (o + wd), 0);
-    x.lineTo(w * (o + wd + 0.35), h);
-    x.lineTo(w * (o + 0.35), h);
-    x.fill();
-  }
-  x.restore();
-  // Floor: slightly darker band at the bottom where the coin's shadow falls.
-  const floor = x.createLinearGradient(0, h * 0.7, 0, h);
-  floor.addColorStop(0, "rgba(120,90,60,0)");
-  floor.addColorStop(1, "rgba(120,90,60,0.08)");
-  x.fillStyle = floor;
-  x.fillRect(0, h * 0.7, w, h * 0.3);
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-}
-
 function Backdrop() {
   const { scene } = useThree();
   useEffect(() => {
-    const t = backdropTexture(1024, 640);
-    scene.background = t;
+    // Plain warm ivory, the same as the page: no painted light streaks.
+    scene.background = new THREE.Color("#f8f6f2");
     return () => {
       scene.background = null;
-      t.dispose();
     };
   }, [scene]);
   return null;
 }
 
 export function Studio() {
-  // A procedural studio: warm softboxes reflected in the metal, no HDR file to download.
+  // A procedural photo studio: large neutral softboxes with dark space between them, so polished
+  // metal shows crisp highlights and real contrast. No HDR file to download.
   return (
-    <Environment resolution={256} frames={1}>
-      <color attach="background" args={["#3e3328"]} />
-      <Lightformer form="rect" intensity={2.2} color="#fff6ea" position={[0, 5, -1]} rotation-x={Math.PI / 2} scale={[12, 5, 1]} />
-      <Lightformer form="rect" intensity={3.2} color="#ffd8a6" position={[-5, 1.2, 1.5]} rotation-y={Math.PI / 2} scale={[9, 1.4, 1]} />
-      <Lightformer form="rect" intensity={2.6} color="#ffffff" position={[5, 0.5, 0.5]} rotation-y={-Math.PI / 2} scale={[9, 1.1, 1]} />
-      <Lightformer form="rect" intensity={1.1} color="#ffe6c4" position={[0, -2.5, 5]} scale={[10, 2, 1]} />
-      <Lightformer form="rect" intensity={1.3} color="#fff3e2" position={[0.5, 0.8, 7]} scale={[7, 3.5, 1]} />
-      <Lightformer form="rect" intensity={2.2} color="#fff0db" position={[-6, 0.8, 5]} rotation-y={Math.PI / 3.2} scale={[10, 8, 1]} />
-      <Lightformer form="ring" intensity={1.6} color="#fff1dc" position={[2.5, 3, 5]} scale={2.5} />
-      <Lightformer form="rect" intensity={1.4} color="#f3e6d4" position={[0, -4, 2]} rotation-x={-Math.PI / 2.6} scale={[12, 3, 1]} />
-      <Lightformer form="rect" intensity={4} color="#fff9f0" position={[-2.5, 2.5, 4]} scale={[1.4, 4, 1]} rotation-z={0.5} />
+    <Environment resolution={512} frames={1}>
+      <color attach="background" args={["#1c1b1a"]} />
+      <Lightformer form="rect" intensity={2.4} color="#fffaf2" position={[0, 5.5, -1]} rotation-x={Math.PI / 2} scale={[10, 4, 1]} />
+      <Lightformer form="rect" intensity={3.4} color="#fff4e6" position={[-5.5, 1.2, 2]} rotation-y={Math.PI / 2} scale={[8, 1.6, 1]} />
+      <Lightformer form="rect" intensity={2.2} color="#ffffff" position={[5.5, 0.6, 1]} rotation-y={-Math.PI / 2} scale={[8, 1, 1]} />
+      <Lightformer form="rect" intensity={1.6} color="#fff7ec" position={[-6, 0.8, 5]} rotation-y={Math.PI / 3.2} scale={[9, 6, 1]} />
+      <Lightformer form="rect" intensity={1.1} color="#ffffff" position={[0.5, 0.8, 7]} scale={[6, 3, 1]} />
+      <Lightformer form="rect" intensity={4.5} color="#ffffff" position={[-2.5, 2.8, 4]} scale={[0.6, 4.5, 1]} rotation-z={0.5} />
+      <Lightformer form="rect" intensity={0.9} color="#f2ece2" position={[0, -4, 2]} rotation-x={-Math.PI / 2.6} scale={[12, 3, 1]} />
+      <Lightformer form="ring" intensity={1.4} color="#fff6ea" position={[2.5, 3, 5]} scale={2.2} />
     </Environment>
   );
 }
@@ -247,14 +200,14 @@ export default function CoinCanvas({
       gl={{ antialias: true, alpha: true, powerPreference: "high-performance", preserveDrawingBuffer: false }}
       onCreated={({ gl }) => {
         gl.toneMapping = THREE.ACESFilmicToneMapping;
-        gl.toneMappingExposure = 1.05;
-        gl.setClearColor(0xf3ece3, 1);
+        gl.toneMappingExposure = 1.0;
+        gl.setClearColor(0xf8f6f2, 1);
       }}
       aria-hidden="true"
     >
       <Backdrop />
       <Studio />
-      <directionalLight position={[-3, 4, 5]} intensity={1.4} color="#fff1df" />
+      <directionalLight position={[-3, 4, 5]} intensity={1.2} color="#fff6ea" />
       <directionalLight position={[4, -1, 3]} intensity={0.5} color="#ffffff" />
       <Coin tier={tier} onReady={onReady} />
     </Canvas>

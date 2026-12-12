@@ -1,7 +1,7 @@
 import type { PoolClient } from "pg";
 import { recentBlocks, type BtcBlock } from "./bitcoin";
 import { computeFingerprint } from "./fingerprint";
-import { FINGERPRINT_VERSION } from "./config";
+import { config, FINGERPRINT_VERSION } from "./config";
 import { obtainQuantum } from "./quantum";
 import { q, q1, tx } from "./db";
 
@@ -278,6 +278,7 @@ export async function heartbeat(id: string, tip: number | null, note?: string) {
 
 /** Website fallback: if neither the worker nor a recent request has synced, catch up (bounded). */
 export async function maybeCatchUp(): Promise<void> {
+  if (config.demoMode) return;
   const st = await q1<{ last_seen_at: Date }>(
     "select max(last_seen_at) as last_seen_at from entangled.monitor_state",
   );

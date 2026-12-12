@@ -9,14 +9,14 @@ type State = { kind: "loading" } | { kind: "ok"; candles: Candle[] } | { kind: "
 
 // Price chart from real candles (GeckoTerminal OHLCV for the coin's main pool). Nothing is drawn
 // when there is no history: the empty state says why.
-export function CoinChart({ mint, devnet }: { mint: string; devnet: boolean }) {
+export function CoinChart({ mint, devnet, demo = false }: { mint: string; devnet: boolean; demo?: boolean }) {
   const [tf, setTf] = useState<(typeof TFS)[number]>("5m");
   const [state, setState] = useState<State>({ kind: "loading" });
   const box = useRef<HTMLDivElement>(null);
   const chart = useRef<IChartApi | null>(null);
 
   useEffect(() => {
-    if (devnet) {
+    if (devnet && !demo) {
       setState({ kind: "empty", reason: "Charts are available for mainnet coins. This coin lives on Solana devnet, where no market data is published." });
       return;
     }
@@ -59,7 +59,9 @@ export function CoinChart({ mint, devnet }: { mint: string; devnet: boolean }) {
     const vol = c.addSeries(HistogramSeries, { priceScaleId: "", priceFormat: { type: "volume" } });
     vol.priceScale().applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
     vol.setData(state.candles.map((k) => ({ time: k.time as UTCTimestamp, value: k.volume, color: k.close >= k.open ? "rgba(44,122,75,0.25)" : "rgba(178,58,42,0.25)" })));
-    c.timeScale().fitContent();
+    // With little history, keep candles a normal width instead of stretching them across the chart.
+    if (state.candles.length >= 40) c.timeScale().fitContent();
+    else c.timeScale().applyOptions({ barSpacing: 9, rightOffset: 6 });
     chart.current = c;
     return () => {
       c.remove();
@@ -72,12 +74,12 @@ export function CoinChart({ mint, devnet }: { mint: string; devnet: boolean }) {
       <div className="chart-bar">
         <div className="tabs" role="group" aria-label="Chart timeframe">
           {TFS.map((t) => (
-            <button key={t} className="tab" aria-pressed={tf === t} onClick={() => setTf(t)} disabled={devnet}>
+            <button key={t} className="tab" aria-pressed={tf === t} onClick={() => setTf(t)} disabled={devnet && !demo}>
               {t}
             </button>
           ))}
         </div>
-        <span className="hint">Price in USD · candles from GeckoTerminal</span>
+        <span className="hint">{demo ? "Illustrative demo chart, not real trading" : "Price in USD · candles from GeckoTerminal"}</span>
       </div>
       <div className="chart-area">
         {state.kind === "ok" ? (

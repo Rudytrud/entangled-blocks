@@ -138,7 +138,6 @@ export function Hero() {
   const actionsM = useRef<HTMLDivElement>(null);
   const chapter = useRef<HTMLDivElement>(null);
   const labels = useRef<Array<HTMLDivElement | null>>([]);
-  const ticks = useRef<Array<HTMLElement | null>>([]);
   const skip = useRef<HTMLAnchorElement>(null);
   const [mode, setMode] = useState<"pending" | "3d" | "static">("pending");
   const [tier, setTier] = useState<"high" | "low">("high");
@@ -196,14 +195,7 @@ export function Hero() {
           const o = seg(p, 0.64 + i * 0.03, 0.76 + i * 0.03);
           el.style.opacity = String(o);
         });
-        const step = p < 0.2 ? 0 : p < 0.4 ? 1 : p < 0.6 ? 2 : p < 0.8 ? 3 : 4;
-        ticks.current.forEach((t, i) => t && (t.dataset.on = String(i <= step)));
-        if (skip.current) {
-          const show = p < 0.9;
-          skip.current.style.opacity = show ? "1" : "0";
-          skip.current.style.pointerEvents = show ? "auto" : "none";
-          skip.current.tabIndex = show ? 0 : -1;
-        }
+        if (skip.current) skip.current.tabIndex = p < 0.9 ? 0 : -1;
       },
       onToggle: (self) => setActive(self.isActive || self.progress < 1),
     });
@@ -291,19 +283,9 @@ export function Hero() {
           </ul>
         </div>
 
-        <div className="hero-progress" aria-hidden="true">
-          {[0, 1, 2, 3, 4].map((i) => (
-            <i
-              key={i}
-              ref={(el) => {
-                ticks.current[i] = el;
-              }}
-              data-on={i === 0}
-            />
-          ))}
-        </div>
-        <a href="#live" className="btn btn-ghost btn-sm hero-skip" ref={skip}>
-          Skip to live data
+        {/* Keyboard and screen-reader users can jump past the animation; hidden until focused. */}
+        <a href="#live" className="hero-skip" ref={skip}>
+          Skip the animation
         </a>
       </div>
     </div>

@@ -9,6 +9,7 @@ import { age, int, pct, price, usd } from "@/lib/format";
 import type { DiscoverCoin } from "@/lib/discover";
 
 const mainnet = process.env.NEXT_PUBLIC_SOLANA_NETWORK === "mainnet";
+const demoMode = process.env.NEXT_PUBLIC_DEMO_MODE === "1";
 
 export function Spark({ points }: { points: number[] | null }) {
   if (!points || points.length < 2) return <span className="unavail small" title="Not enough price history yet">—</span>;
@@ -35,9 +36,9 @@ export function Change({ c }: { c: DiscoverCoin }) {
 }
 
 export function TradeLink({ mint, compact = false }: { mint: string; compact?: boolean }) {
-  if (!mainnet) {
+  if (!mainnet || demoMode) {
     return (
-      <Link href={`/coin/${mint}`} className="trade-link btn btn-ghost btn-sm" title="Trading opens on mainnet">
+      <Link href={`/coin/${mint}`} className="trade-link btn btn-ghost btn-sm" title={demoMode ? "Sample coin: not tradeable" : "Trading opens on mainnet"}>
         View
       </Link>
     );

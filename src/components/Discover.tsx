@@ -64,10 +64,10 @@ export function Discover({
   return (
     <section className={full ? "" : "section"} id="discover" aria-labelledby="discover-title">
       <div className={full ? "" : "wrap"}>
-        <div className="section-head">
+        <div className={full ? "page-head" : "section-head"}>
           <div>
-            <H id="discover-title" className={headingLevel === 1 ? "h1" : "h2"}>Discover coins.</H>
-            <p className="lead">Every coin launched through QBLOCKS, with live market data from DEX Screener.</p>
+            <H id="discover-title" className="h2">{full ? "Discover coins" : "Discover coins."}</H>
+            <p className={full ? "page-sub" : "lead"}>Every coin launched through QBLOCKS, with market data from DEX Screener.</p>
           </div>
           {!full && <Link href="/explore" className="btn btn-ghost">View all coins</Link>}
         </div>
@@ -117,6 +117,7 @@ export function Discover({
           )}
         </div>
         <p className="table-note">
+          {process.env.NEXT_PUBLIC_DEMO_MODE === "1" && <strong>Demo mode: these are sample coins and every market figure is illustrative. </strong>}
           Prices, market caps and volume from DEX Screener, refreshed about once a minute. Coins younger than an hour show as New instead of a
           1-hour change. Trend lines are drawn from DEX Screener&apos;s reported 24h, 6h, 1h and 5m changes.
         </p>

@@ -37,7 +37,7 @@ const toB64 = (bytes: Uint8Array) => {
   return btoa(s);
 };
 
-export function LaunchForm({ enabled, network, initialGen }: { enabled: boolean; network: "mainnet" | "devnet"; initialGen: Gen }) {
+export function LaunchForm({ enabled, network, initialGen, demo = false }: { enabled: boolean; network: "mainnet" | "devnet"; initialGen: Gen; demo?: boolean }) {
   const router = useRouter();
   const { publicKey, signTransaction, connected } = useWallet();
   const { setVisible } = useWalletModal();
@@ -376,7 +376,12 @@ export function LaunchForm({ enabled, network, initialGen }: { enabled: boolean;
           </p>
         )}
 
-        {!enabled && (
+        {demo ? (
+          <p className="notice notice-warn">
+            <strong>Demo mode.</strong> Launching is turned off on this preview. You can fill in the form and see the preview; nothing is
+            uploaded or sent.
+          </p>
+        ) : !enabled && (
           <p className="notice notice-warn">
             <strong>Launching is paused</strong> while the launch flow is tested on Solana {network}. You can fill in the form and preview
             your coin; the button unlocks when launches open.

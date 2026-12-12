@@ -51,6 +51,14 @@ function sum(ps: Pair[], f: (p: Pair) => unknown): number | null {
 
 export async function marketFor(mints: string[]): Promise<Map<string, Market>> {
   const out = new Map<string, Market>();
+  if (process.env.DEMO_MODE === "1") {
+    const { demo } = await import("./demo");
+    for (const m of mints) {
+      const v = demo.market(m);
+      if (v) out.set(m, v);
+    }
+    return out;
+  }
   const unique = [...new Set(mints)].filter((m) => /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(m));
   const chunks: string[][] = [];
   for (let i = 0; i < unique.length; i += 30) chunks.push(unique.slice(i, i + 30));

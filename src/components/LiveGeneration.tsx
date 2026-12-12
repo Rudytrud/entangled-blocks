@@ -12,10 +12,12 @@ export function LiveGeneration() {
   const { status, chainTip, stream, error } = useLive();
   const now = useNow(1000);
   const tip = status?.tip ?? null;
-  const height = Math.max(tip?.height ?? 0, chainTip?.height ?? 0) || null;
+  const demo = Boolean(status?.demo);
+  // In demo mode the generation is sample data; the Bitcoin block (from mempool.space) stays real.
+  const height = demo ? chainTip?.height ?? null : Math.max(tip?.height ?? 0, chainTip?.height ?? 0) || null;
   // mempool.space can report a block a few seconds before our monitor records the generation.
-  const opening = Boolean(chainTip && tip && chainTip.height > tip.height) || Boolean(chainTip && !tip && !error);
-  const blockTime = chainTip && height === chainTip.height ? chainTip.time : tip ? new Date(tip.block_time).getTime() : null;
+  const opening = !demo && (Boolean(chainTip && tip && chainTip.height > tip.height) || Boolean(chainTip && !tip && !error));
+  const blockTime = chainTip && height === chainTip.height ? chainTip.time : tip && !demo ? new Date(tip.block_time).getTime() : null;
   const elapsed = blockTime != null ? now - blockTime : null;
   const ratio = elapsed != null ? elapsed / AVG : 0;
   const fresh = status?.monitorLastSeen ? now - new Date(status.monitorLastSeen).getTime() < 15 * 60_000 : false;
@@ -45,6 +47,9 @@ export function LiveGeneration() {
               </span>
             </div>
             <div className="states">
+              {demo && <span className="pill pill-warn">Sample generation data</span>}
+              {!demo && (
+              <>
               <span className={`pill ${tip?.quantum_status === "ready" ? "pill-live" : tip ? "pill-warn" : ""}`} title={provider ?? undefined}>
                 <QuantumIcon size={14} />
                 {tip?.quantum_status === "ready" ? `Quantum value received${provider ? ` · ${provider}` : ""}` : tip ? "Quantum value pending" : "Quantum status unavailable"}
@@ -53,6 +58,8 @@ export function LiveGeneration() {
                 <span className={`dot ${fresh ? "dot-ok" : "dot-warn"}`} aria-hidden="true" />
                 {status ? (fresh ? "Monitor online" : "Monitor delayed") : "Monitor unavailable"}
               </span>
+              </>
+              )}
             </div>
           </div>
 
@@ -60,7 +67,7 @@ export function LiveGeneration() {
             <div className="live-cell">
               <div className="live-k">Current Bitcoin block</div>
               <div className="live-v big" key={height ?? "none"} data-flash={height != null}>
-                {height != null ? `#${int(height)}` : <span className="unavail">Unavailable</span>}
+                {height != null ? `#${int(height)}` : <span className="unavail" style={{ fontSize: "0.4em", letterSpacing: "-0.01em" }}>Connecting to mempool.space…</span>}
               </div>
             </div>
             <div className="live-cell">
@@ -68,7 +75,7 @@ export function LiveGeneration() {
               <div className="live-v" aria-live="off" suppressHydrationWarning>{elapsed != null ? clock(elapsed) : <span className="unavail">—</span>}</div>
             </div>
             <div className="live-cell">
-              <div className="live-k">Generation</div>
+              <div className="live-k">{demo ? "Sample generation" : "Generation"}</div>
               <div className="live-v">
                 {opening && height ? (
                   <span style={{ fontSize: "0.7em" }}>Opening…</span>
@@ -81,7 +88,7 @@ export function LiveGeneration() {
               {opening && <div className="live-sub">Being recorded by our monitor</div>}
             </div>
             <div className="live-cell">
-              <div className="live-k">Coins launched</div>
+              <div className="live-k">{demo ? "Sample coins" : "Coins launched"}</div>
               <div className="live-v">{tip && !opening ? int(tip.coin_count) : opening ? "0" : <span className="unavail">—</span>}</div>
             </div>
           </div>
@@ -102,6 +109,9 @@ export function LiveGeneration() {
             </div>
           </div>
 
+          {demo && (
+            <p className="live-foot">The block height and time come live from mempool.space. The generation and its coins are demo data.</p>
+          )}
           {error && (
             <p className="live-foot" role="status">
               {chainTip ? "Showing the Bitcoin block from mempool.space. QBLOCKS generation data is unavailable right now." : error}

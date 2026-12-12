@@ -46,6 +46,14 @@ scripts/                 migrate.mts, devnet-smoke.mts
 db/migrations/           SQL schema
 ```
 
+## Demo mode
+
+`DEMO_MODE=1` (set on Vercel **Preview** only) swaps every data function in `src/lib/queries.ts` and `src/lib/market.ts` for the
+fixed sample dataset in `src/lib/demo.ts`: 8 coins with their own artwork (`public/demo/`) across 6 sample generations,
+illustrative prices and candles. It never touches the database. The interface marks it everywhere: a banner under the header,
+"Sample" notes in every verification record, disabled Trade/explorer links, and "illustrative" on all market figures. Launch
+endpoints refuse requests. The live Bitcoin block height in the generation panel still comes from mempool.space.
+
 ## Key rules
 
 * **Generation assignment.** A coin joins the newest generation that had opened on QBLOCKS (`generations.opened_at`, the moment the monitor recorded the block) at the Solana block time of its confirmed creation transaction. Implemented in `src/lib/generations.ts → generationAt`.

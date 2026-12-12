@@ -18,7 +18,10 @@ export function price(n: number | null | undefined): string {
   if (n >= 1) return `$${n.toFixed(4)}`;
   const s = n.toFixed(12).replace(/0+$/, "");
   const m = /^0\.(0+)(\d{1,4})/.exec(s);
-  if (m && m[1].length >= 4) return `$0.0(${m[1].length})${m[2]}`;
+  if (m && m[1].length >= 4) {
+    const sub = String(m[1].length).replace(/\d/g, (d) => "₀₁₂₃₄₅₆₇₈₉"[Number(d)]);
+    return `$0.0${sub}${m[2]}`;
+  }
   return `$${n.toPrecision(4)}`;
 }
 
