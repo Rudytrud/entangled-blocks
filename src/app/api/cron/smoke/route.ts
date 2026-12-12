@@ -1,5 +1,5 @@
 import { timingSafeEqual } from "node:crypto";
-import { AddressLookupTableProgram, Keypair, LAMPORTS_PER_SOL, TransactionMessage, VersionedTransaction, type TransactionInstruction } from "@solana/web3.js";
+import { AddressLookupTableProgram, Keypair, LAMPORTS_PER_SOL, PublicKey, SystemProgram, TransactionMessage, VersionedTransaction, type TransactionInstruction } from "@solana/web3.js";
 import { fail, json } from "@/lib/api";
 import { config } from "@/lib/config";
 import { staticLaunchAccounts } from "@/lib/alt";
@@ -28,7 +28,7 @@ export async function POST(req: Request) {
   if (!raw) return fail(500, "SMOKE_KEYPAIR not set");
   const payer = Keypair.fromSecretKey(Uint8Array.from(JSON.parse(raw)));
   const conn = connection();
-  const body = (await req.json().catch(() => ({}))) as { step?: string; buySol?: number };
+  const body = (await req.json().catch(() => ({}))) as { step?: string; buySol?: number; to?: string; sol?: number };
   const step = body.step ?? "wallet";
 
   try {
@@ -120,6 +120,25 @@ export async function POST(req: Request) {
         ms: Date.now() - t0,
         upload,
       });
+    }
+
+    if (step === "send") {
+      // Hand devnet test SOL to a tester's wallet. Devnet only (checked above), capped at 2 SOL.
+      const to = new PublicKey(String(body.to ?? ""));
+      const sol = Math.min(Number(body.sol ?? 1), 2);
+      const { blockhash, lastValidBlockHeight } = await conn.getLatestBlockhash("confirmed");
+      const tx = new VersionedTransaction(
+        new TransactionMessage({
+          payerKey: payer.publicKey,
+          recentBlockhash: blockhash,
+          instructions: [SystemProgram.transfer({ fromPubkey: payer.publicKey, toPubkey: to, lamports: Math.round(sol * LAMPORTS_PER_SOL) })],
+        }).compileToV0Message(),
+      );
+      tx.sign([payer]);
+      const sig = await conn.sendTransaction(tx);
+      await conn.confirmTransaction({ signature: sig, blockhash, lastValidBlockHeight }, "confirmed");
+      const toBalance = await conn.getBalance(to, "confirmed");
+      return json({ step, ok: true, to: to.toBase58(), sol, signature: sig, recipientBalanceSol: toBalance / LAMPORTS_PER_SOL });
     }
 
     if (step === "site") {
