@@ -28,7 +28,7 @@ export async function POST(req: Request) {
   const mainnet = config.solanaNetwork === "mainnet";
   // On mainnet only two read/setup steps run, with the separate ops wallet (OPS_KEYPAIR):
   // "wallet" (address + balance) and "alt" (create the lookup table). Nothing launches or sends.
-  if (mainnet && step !== "wallet" && step !== "alt") return fail(403, "Only the wallet and lookup-table steps run on mainnet");
+  if (mainnet && !["wallet", "alt", "simulate"].includes(step)) return fail(403, "Only the wallet, lookup-table and simulate steps run on mainnet");
   const raw = mainnet ? process.env.OPS_KEYPAIR : process.env.SMOKE_KEYPAIR;
   if (!raw) return fail(500, mainnet ? "OPS_KEYPAIR not set" : "SMOKE_KEYPAIR not set");
   const payer = Keypair.fromSecretKey(Uint8Array.from(JSON.parse(raw)));
@@ -123,6 +123,20 @@ export async function POST(req: Request) {
         ms: Date.now() - t0,
         upload,
       });
+    }
+
+    if (step === "simulate") {
+      // Build a real launch (create + small buy) and simulate it. Nothing is signed or sent.
+      const mint = Keypair.generate();
+      const prepared = await prepareLaunchTx({
+        creator: payer.publicKey,
+        mint: mint.publicKey,
+        name: "QBLOCKS Dry Run",
+        symbol: "QBDRY",
+        uri: `${config.siteUrl}/api/m/00000000-0000-0000-0000-000000000000`,
+        initialBuySol: body.buySol ?? 0.001,
+      });
+      return json({ step, ok: !prepared.estimate.simulationError, network: config.solanaNetwork, version: prepared.version, bytes: Buffer.from(prepared.transactionBase64, "base64").length, estimate: prepared.estimate });
     }
 
     if (step === "send") {
