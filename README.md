@@ -46,6 +46,20 @@ scripts/                 migrate.mts, devnet-smoke.mts
 db/migrations/           SQL schema
 ```
 
+## Monitor (no server needed)
+
+The monitor runs as a scheduled function, not on a VPS. Supabase's scheduler calls the site once a minute:
+
+```
+pg_cron (every minute) → pg_net POST https://<site>/api/cron/monitor  (header x-cron-secret)
+                         → sync Bitcoin blocks, reorgs, gaps → fetch quantum values → fingerprints
+                         → confirm pending launches → OpenTimestamps (every 5th minute)
+```
+
+The code is `src/lib/monitor.ts` (stages) and `src/app/api/cron/monitor/route.ts` (secret check). Set `CRON_SECRET` on Vercel
+and store the same value in Supabase Vault as `qblocks_cron_secret`; the scheduler SQL reads it from the Vault. Page loads
+still trigger a catch-up if the scheduler ever stops. `worker/index.mts` remains as an optional always-on alternative.
+
 ## Demo mode
 
 `DEMO_MODE=1` (set on Vercel **Preview** only) swaps every data function in `src/lib/queries.ts` and `src/lib/market.ts` for the
