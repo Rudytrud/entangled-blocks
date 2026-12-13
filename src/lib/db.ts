@@ -1,4 +1,5 @@
 import { Pool, type PoolClient, type QueryResultRow } from "pg";
+import { attachDatabasePool } from "@vercel/functions";
 import { config } from "./config";
 
 // One pool per process. On Vercel this is per function instance; the Supabase
@@ -18,6 +19,9 @@ export function pool(): Pool {
       connectionTimeoutMillis: 8_000,
       ssl: /localhost|127\.0\.0\.1/.test(url) ? undefined : { rejectUnauthorized: false },
     });
+    // On Vercel, close idle connections before the instance is suspended so the pooler
+    // doesn't keep counting connections from frozen instances (EMAXCONN).
+    if (process.env.VERCEL) attachDatabasePool(globalThis.__ebPool);
   }
   return globalThis.__ebPool;
 }
