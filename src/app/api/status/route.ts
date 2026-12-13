@@ -12,7 +12,7 @@ export async function GET() {
   try {
     after(() => maybeCatchUp().catch((e) => console.error("catch-up failed", e)));
     const s = await getStatus();
-    return json({ ...s, serverTime: new Date().toISOString() });
+    return json({ ...s, serverTime: new Date().toISOString() }, { cache: "public, s-maxage=10, stale-while-revalidate=30" });
   } catch (e) {
     console.error("status", e);
     return fail(500, "Status unavailable");

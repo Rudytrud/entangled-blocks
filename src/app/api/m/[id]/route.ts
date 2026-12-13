@@ -11,7 +11,8 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
   return new Response(JSON.stringify(r.json), {
     headers: {
       "content-type": "application/json; charset=utf-8",
-      "cache-control": "public, max-age=31536000, immutable",
+      "cache-control": "public, max-age=31536000, s-maxage=31536000, immutable",
+      "vercel-cdn-cache-control": "max-age=31536000",
       "access-control-allow-origin": "*",
     },
   });

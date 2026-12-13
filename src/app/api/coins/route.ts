@@ -17,7 +17,7 @@ export async function GET(req: Request) {
   const generation = intParam(u.searchParams.get("generation"));
   try {
     const r = await discover({ q, scope, sort, limit, generation });
-    return json(r);
+    return json(r, { cache: "public, s-maxage=15, stale-while-revalidate=60" });
   } catch (e) {
     console.error("coins", e);
     return fail(500, "Coins unavailable");

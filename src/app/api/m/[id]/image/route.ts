@@ -10,12 +10,14 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
     [id],
   );
   if (!r) return new Response("not found", { status: 404 });
-  if (!r.image_bytes && r.ipfs_image) return Response.redirect(r.ipfs_image, 302);
+  if (!r.image_bytes && r.ipfs_image)
+    return new Response(null, { status: 302, headers: { location: r.ipfs_image, "cache-control": "public, s-maxage=31536000", "vercel-cdn-cache-control": "max-age=31536000" } });
   if (!r.image_bytes || !r.image_type) return new Response("not found", { status: 404 });
   return new Response(new Uint8Array(r.image_bytes), {
     headers: {
       "content-type": r.image_type,
-      "cache-control": "public, max-age=31536000, immutable",
+      "cache-control": "public, max-age=31536000, s-maxage=31536000, immutable",
+      "vercel-cdn-cache-control": "max-age=31536000",
       "content-security-policy": "default-src 'none'",
       "access-control-allow-origin": "*",
     },

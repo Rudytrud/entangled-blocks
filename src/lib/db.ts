@@ -12,8 +12,9 @@ export function pool(): Pool {
     const url = config.databaseUrl;
     globalThis.__ebPool = new Pool({
       connectionString: url,
-      max: process.env.EB_WORKER ? 4 : 2,
-      idleTimeoutMillis: 10_000,
+      max: process.env.EB_WORKER ? 4 : 1,
+      idleTimeoutMillis: 2_000,
+      allowExitOnIdle: true,
       connectionTimeoutMillis: 8_000,
       ssl: /localhost|127\.0\.0\.1/.test(url) ? undefined : { rejectUnauthorized: false },
     });
