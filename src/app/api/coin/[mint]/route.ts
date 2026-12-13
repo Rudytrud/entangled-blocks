@@ -14,7 +14,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ mint: string }>
   const { mint } = await ctx.params;
   if (!isBase58Address(mint)) return fail(400, "Invalid mint");
   const token = await getToken(mint);
-  if (!token) return fail(404, "Not a QBLOCKS coin");
+  if (!token) return fail(404, "Not a QBLOCK coin");
   const [market, curve] = await Promise.all([marketFor([mint]), curveProgress(mint)]);
   return json({ market: market.get(mint) ?? null, curve });
 }

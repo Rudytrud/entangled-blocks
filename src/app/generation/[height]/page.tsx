@@ -15,7 +15,7 @@ type P = { params: Promise<{ height: string }> };
 
 export async function generateMetadata({ params }: P): Promise<Metadata> {
   const { height } = await params;
-  return { title: `Generation #${height}`, description: `The QBLOCKS generation opened by Bitcoin block ${height}: its coins, block hash, quantum randomness and fingerprint.` };
+  return { title: `Generation #${height}`, description: `The QBLOCK generation opened by Bitcoin block ${height}: its coins, block hash, quantum randomness and fingerprint.` };
 }
 
 export default async function GenerationPage({ params }: P) {

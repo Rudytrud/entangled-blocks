@@ -1,4 +1,4 @@
-// QBLOCKS monitor — runs persistently on the VPS (pm2).
+// QBLOCK monitor — runs persistently on the VPS (pm2).
 //
 //  • Listens to mempool.space's WebSocket for new Bitcoin blocks (real time).
 //  • Polls the REST API every 30 s as a safety net (WebSocket drops, restarts, reorgs).
@@ -152,7 +152,7 @@ async function timestamps() {
   }
 }
 
-log(`QBLOCKS worker starting · mempool ${config.mempoolBase} · quantum ${config.quantumProviders.join(" → ")}`);
+log(`QBLOCK worker starting · mempool ${config.mempoolBase} · quantum ${config.quantumProviders.join(" → ")}`);
 await cycle("startup");
 connect();
 setInterval(() => void cycle("poll"), 30_000);

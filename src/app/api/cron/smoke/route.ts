@@ -82,9 +82,9 @@ export async function POST(req: Request) {
       const img = await fetch(new URL("/demo/pebl.png", config.siteUrl)).then((r) => r.arrayBuffer());
       const fd = new FormData();
       fd.append("file", new Blob([img], { type: "image/png" }), "image");
-      fd.append("name", "QBLOCKS Smoke");
+      fd.append("name", "QBLOCK Smoke");
       fd.append("symbol", "QBSMK");
-      fd.append("description", "Devnet launch test for QBLOCKS. Not a real coin.");
+      fd.append("description", "Devnet launch test for QBLOCK. Not a real coin.");
       fd.append("showName", "true");
       const res = await fetch("https://pump.fun/api/ipfs", { method: "POST", body: fd, signal: AbortSignal.timeout(20_000) });
       const text = await res.text();
@@ -99,9 +99,9 @@ export async function POST(req: Request) {
         // then confirm the metadata JSON and the image both load before using the URI on-chain.
         const img = await fetch(new URL("/demo/pebl.png", config.siteUrl)).then((r) => r.arrayBuffer());
         const fd = new FormData();
-        fd.append("name", "QBLOCKS Smoke");
+        fd.append("name", "QBLOCK Smoke");
         fd.append("symbol", "QBSMK");
-        fd.append("description", "Devnet launch test for QBLOCKS. Not a real coin.");
+        fd.append("description", "Devnet launch test for QBLOCK. Not a real coin.");
         fd.append("image", new Blob([img], { type: "image/png" }), "smoke.png");
         const up = await fetch(new URL("/api/launch/metadata", config.siteUrl), { method: "POST", body: fd, signal: AbortSignal.timeout(20_000) });
         const upBody = (await up.json()) as { metadataUri?: string; imageUrl?: string; storage?: string; error?: string };
@@ -125,7 +125,7 @@ export async function POST(req: Request) {
       const prepared = await prepareLaunchTx({
         creator: payer.publicKey,
         mint: mint.publicKey,
-        name: "QBLOCKS Smoke",
+        name: "QBLOCK Smoke",
         symbol: "QBSMK",
         uri,
         initialBuySol: step !== "create" ? (body.buySol ?? 0.01) : 0,
@@ -157,7 +157,7 @@ export async function POST(req: Request) {
       const prepared = await prepareLaunchTx({
         creator: payer.publicKey,
         mint: mint.publicKey,
-        name: "QBLOCKS Dry Run",
+        name: "QBLOCK Dry Run",
         symbol: "QBDRY",
         uri: `${config.siteUrl}/api/m/00000000-0000-0000-0000-000000000000`,
         initialBuySol: body.buySol ?? 0.001,
@@ -191,9 +191,9 @@ export async function POST(req: Request) {
       const trace: Record<string, unknown> = {};
       const img = await fetch(site("/demo/orphan.png")).then((r) => r.arrayBuffer());
       const fd = new FormData();
-      fd.append("name", "QBLOCKS Site Test");
+      fd.append("name", "QBLOCK Site Test");
       fd.append("symbol", "QBTEST");
-      fd.append("description", "End-to-end devnet test of the QBLOCKS launch form. Not a real coin.");
+      fd.append("description", "End-to-end devnet test of the QBLOCK launch form. Not a real coin.");
       fd.append("website", "https://entangled-blocks.vercel.app");
       fd.append("twitter", "https://x.com/quantumbitblock");
       fd.append("image", new Blob([img], { type: "image/png" }), "test.png");

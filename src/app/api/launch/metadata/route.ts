@@ -140,7 +140,7 @@ export async function POST(req: Request) {
     metadataId: id,
     metadataUri,
     imageUrl,
-    storage: pump ? (config.pinataJwt ? "IPFS (Pinata)" : "pump.fun IPFS") : "QBLOCKS",
+    storage: pump ? (config.pinataJwt ? "IPFS (Pinata)" : "pump.fun IPFS") : "QBLOCK",
     fields: f,
   });
 }

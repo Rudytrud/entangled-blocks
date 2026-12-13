@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
   const { mint } = await params;
   const t = config.hasDatabase && /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(mint) ? await getToken(mint).catch(() => null) : null;
   return t
-    ? { title: `${t.name} ($${t.symbol})`, description: `${t.name} ($${t.symbol}), launched on QBLOCKS into Bitcoin generation #${t.generation_height}.` }
+    ? { title: `${t.name} ($${t.symbol})`, description: `${t.name} ($${t.symbol}), launched on QBLOCK into Bitcoin generation #${t.generation_height}.` }
     : { title: "Coin" };
 }
 

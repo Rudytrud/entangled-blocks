@@ -33,7 +33,7 @@ export function FooterStatus({ devnet }: { devnet: boolean }) {
               : "Bitcoin monitor delayed · data may be stale"}
       </span>
       <span>Solana {devnet ? "devnet (testing)" : "mainnet"} · coins launch through Pump.fun</span>
-      <span>© {new Date().getFullYear()} QBLOCKS</span>
+      <span>© {new Date().getFullYear()} QBLOCK</span>
     </div>
   );
 }

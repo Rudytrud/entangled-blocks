@@ -6,7 +6,7 @@ import { LaunchForm } from "./LaunchForm";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Launch a Coin",
-  description: "Launch a Pump.fun memecoin on Solana into the current QBLOCKS generation, opened by the latest Bitcoin block.",
+  description: "Launch a Pump.fun memecoin on Solana into the current QBLOCK generation, opened by the latest Bitcoin block.",
 };
 
 export default async function LaunchPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {

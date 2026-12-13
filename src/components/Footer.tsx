@@ -12,13 +12,13 @@ export function Footer() {
       <div className="wrap">
         <div className="footer-grid">
           <div className="footer-about">
-            <Link href="/" className="brand" aria-label="QBLOCKS home">
+            <Link href="/" className="brand" aria-label="QBLOCK home">
               <Brand mark={30} word={16} dark />
             </Link>
             <p>Every Bitcoin block opens a new generation of Solana memecoins, each generation sealed with a verifiable quantum fingerprint.</p>
           </div>
           <div>
-            <p className="foot-h">QBLOCKS</p>
+            <p className="foot-h">QBLOCK</p>
             <ul>
               <li><Link href="/explore">Explore</Link></li>
               <li><Link href="/generations">Generations</Link></li>
@@ -46,7 +46,7 @@ export function Footer() {
         </div>
         <FooterStatus devnet={devnet} />
         <p className="footer-risk">
-          Memecoins are highly speculative and can lose all of their value. QBLOCKS does not issue, endorse or price any coin; coins are created
+          Memecoins are highly speculative and can lose all of their value. QBLOCK does not issue, endorse or price any coin; coins are created
           by their launchers through Pump.fun on Solana. Quantum randomness decides each generation&apos;s fingerprint only; it does not
           make any coin more valuable or more secure. Nothing on this site is financial advice.
         </p>

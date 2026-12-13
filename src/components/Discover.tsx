@@ -67,7 +67,7 @@ export function Discover({
         <div className={full ? "page-head" : "section-head"}>
           <div>
             <H id="discover-title" className="h2">{full ? "Discover coins" : "Discover coins."}</H>
-            <p className={full ? "page-sub" : "lead"}>Every coin launched through QBLOCKS, with market data from DEX Screener.</p>
+            <p className={full ? "page-sub" : "lead"}>Every coin launched through QBLOCK, with market data from DEX Screener.</p>
           </div>
           {!full && <Link href="/explore" className="btn btn-ghost">View all coins</Link>}
         </div>
@@ -113,7 +113,7 @@ export function Discover({
               )}
             </div>
           ) : (
-            <CoinsTable coins={coins} caption="QBLOCKS coins" />
+            <CoinsTable coins={coins} caption="QBLOCK coins" />
           )}
         </div>
         <p className="table-note">

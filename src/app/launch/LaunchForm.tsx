@@ -471,7 +471,7 @@ export function LaunchForm({ enabled, network, initialGen, demo = false, draft =
           )}
         </div>
         <p className="hint" style={{ fontSize: "var(--fs-xs)" }}>
-          You sign with your own wallet. QBLOCKS never asks for or stores private keys or seed phrases; the new coin&apos;s mint key is
+          You sign with your own wallet. QBLOCK never asks for or stores private keys or seed phrases; the new coin&apos;s mint key is
           created in this browser tab and used once.
         </p>
       </form>
@@ -520,7 +520,7 @@ export function LaunchForm({ enabled, network, initialGen, demo = false, draft =
             <div><dt>Initial purchase</dt><dd>{estimate ? sol(estimate.initialBuyLamports) : values.buy ? `${values.buy} SOL` : "None"}</dd></div>
             <div><dt>Network fee</dt><dd>{estimate?.networkFeeLamports != null ? sol(estimate.networkFeeLamports) : "Simulated at review"}</dd></div>
             <div><dt>Estimated total</dt><dd>{estimate?.totalLamports != null ? `≈ ${sol(estimate.totalLamports)}` : estimate ? "Unavailable" : "Simulated at review"}</dd></div>
-            <div><dt>QBLOCKS fee</dt><dd>None</dd></div>
+            <div><dt>QBLOCK fee</dt><dd>None</dd></div>
           </dl>
           {estimate?.simulationError && <p className="notice notice-err" style={{ marginTop: "1rem" }}>{estimate.simulationError}</p>}
           {insufficient && !estimate?.simulationError && (

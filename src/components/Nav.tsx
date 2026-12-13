@@ -88,7 +88,7 @@ export function Nav({ demo = false }: { demo?: boolean }) {
     <>
       <header className="nav" data-scrolled={scrolled || open}>
         <div className="wrap nav-inner" style={{ height: 68 }}>
-          <Link href="/" className="brand" aria-label="QBLOCKS home">
+          <Link href="/" className="brand" aria-label="QBLOCK home">
             <Brand dark />
           </Link>
           <nav className="nav-links" aria-label="Primary">

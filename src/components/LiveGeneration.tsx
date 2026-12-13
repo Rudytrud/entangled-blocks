@@ -31,7 +31,7 @@ export function LiveGeneration() {
         <div className="section-head" style={{ position: "relative" }}>
           <div>
             <h2 id="live-title" className="h2">The current Bitcoin generation.</h2>
-            <p className="lead">Each block mined on Bitcoin opens a new QBLOCKS generation. This one is open now.</p>
+            <p className="lead">Each block mined on Bitcoin opens a new QBLOCK generation. This one is open now.</p>
           </div>
           <Link href="/launch" className="btn btn-primary">Launch into it</Link>
         </div>
@@ -114,7 +114,7 @@ export function LiveGeneration() {
           )}
           {error && (
             <p className="live-foot" role="status">
-              {chainTip ? "Showing the Bitcoin block from mempool.space. QBLOCKS generation data is unavailable right now." : error}
+              {chainTip ? "Showing the Bitcoin block from mempool.space. QBLOCK generation data is unavailable right now." : error}
             </p>
           )}
         </div>

@@ -16,7 +16,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ mint: string }>
   if (!isBase58Address(mint)) return fail(400, "Invalid mint");
   const tf = new URL(req.url).searchParams.get("tf") ?? "5m";
   if (!TIMEFRAMES.includes(tf)) return fail(400, "Unknown timeframe");
-  if (!(await getToken(mint))) return fail(404, "Not a QBLOCKS coin");
+  if (!(await getToken(mint))) return fail(404, "Not a QBLOCK coin");
   if (config.demoMode) return json({ pool: "demo", candles: demo.candles(mint, tf), source: "Illustrative demo data", demo: true });
   const pool = (await marketFor([mint])).get(mint)?.pairAddress ?? null;
   if (!pool) return json({ pool: null, candles: [], source: null });

@@ -1,17 +1,17 @@
 /* eslint-disable @next/next/no-img-element */
-// The QBLOCKS mark (supplied artwork) and the light-background wordmark: orange Q, black BLOCKS.
+// The QBLOCK mark (supplied artwork) and the light-background wordmark: orange Q, black BLOCK.
 
 export function LogoMark({ size = 34 }: { size?: number }) {
   return <img src="/brand/qblocks-mark.png" srcSet="/brand/qblocks-mark.png 1x, /brand/qblocks-mark@2x.png 2x" alt="" width={size} height={size} className="brand-mark" style={{ width: size, height: size }} />;
 }
 
 export function Wordmark({ height = 19, dark = false }: { height?: number; dark?: boolean }) {
-  // viewBox 2697 × 400
-  const w = Math.round((height * 2697) / 400);
+  // viewBox 2338 × 400
+  const w = Math.round((height * 2338) / 400);
   return (
     <img
       src={dark ? "/brand/qblocks-wordmark-dark.svg" : "/brand/qblocks-wordmark.svg"}
-      alt="QBLOCKS"
+      alt="QBLOCK"
       width={w}
       height={height}
       className="brand-word"

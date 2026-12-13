@@ -11,20 +11,20 @@ const site = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 
 export const metadata: Metadata = {
   metadataBase: new URL(site),
-  title: { default: "QBLOCKS · A new generation. Every Bitcoin block.", template: "%s · QBLOCKS" },
+  title: { default: "QBLOCK · A new generation. Every Bitcoin block.", template: "%s · QBLOCK" },
   description:
     "Quantum randomness connects Bitcoin blocks to unique generations of memecoins on Solana. Launch on Pump.fun into the open generation and verify every fingerprint.",
-  applicationName: "QBLOCKS",
+  applicationName: "QBLOCK",
   openGraph: {
-    title: "QBLOCKS",
+    title: "QBLOCK",
     description: "A new generation. Every Bitcoin block. Quantum randomness connects Bitcoin blocks to generations of memecoins on Solana.",
     type: "website",
     url: site,
-    siteName: "QBLOCKS",
+    siteName: "QBLOCK",
   },
   twitter: {
     card: "summary_large_image",
-    title: "QBLOCKS",
+    title: "QBLOCK",
     description: "A new generation. Every Bitcoin block.",
     site: "@quantumbitblock",
   },

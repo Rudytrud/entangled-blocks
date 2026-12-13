@@ -26,7 +26,7 @@ console.log("payer", payer.publicKey.toBase58(), "mint", mint.publicKey.toBase58
 const prepared = await prepareLaunchTx({
   creator: payer.publicKey,
   mint: mint.publicKey,
-  name: "QBLOCKS Smoke",
+  name: "QBLOCK Smoke",
   symbol: "EBSMK",
   uri,
   initialBuySol: Number(process.env.SMOKE_BUY_SOL ?? "0"),

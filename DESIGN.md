@@ -1,4 +1,4 @@
-# QBLOCKS design system
+# QBLOCK design system
 
 Approved direction: a warm, light, premium technology product (Apple-style product reveal) for a Solana memecoin launchpad.
 The physical Bitcoin coin is the hero; the cube appears only in the brand mark.

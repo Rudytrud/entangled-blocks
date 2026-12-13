@@ -61,7 +61,7 @@ export function Technology() {
           </p>
           <div className="claims">
             <div className="yes">
-              <h4>What QBLOCKS does</h4>
+              <h4>What QBLOCK does</h4>
               <ul>
                 <li>Uses quantum hardware randomness from named public providers</li>
                 <li>Publishes every input so the fingerprint can be recomputed</li>

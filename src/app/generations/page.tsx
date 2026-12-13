@@ -9,7 +9,7 @@ import { getStatus, listGenerations, searchGenerations, type GenerationRow, type
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Explore generations",
-  description: "Every Bitcoin block recorded by QBLOCKS, the generation it opened, its coins and its quantum fingerprint.",
+  description: "Every Bitcoin block recorded by QBLOCK, the generation it opened, its coins and its quantum fingerprint.",
 };
 
 type SP = Promise<{ before?: string; q?: string }>;

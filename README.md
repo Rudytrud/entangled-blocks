@@ -1,4 +1,4 @@
-# QBLOCKS
+# QBLOCK
 
 **A new generation. Every Bitcoin block.** A Solana memecoin launchpad where every Bitcoin block opens a new generation of coins.
 
@@ -70,7 +70,7 @@ endpoints refuse requests. The live Bitcoin block height in the generation panel
 
 ## Key rules
 
-* **Generation assignment.** A coin joins the newest generation that had opened on QBLOCKS (`generations.opened_at`, the moment the monitor recorded the block) at the Solana block time of its confirmed creation transaction. Implemented in `src/lib/generations.ts → generationAt`.
+* **Generation assignment.** A coin joins the newest generation that had opened on QBLOCK (`generations.opened_at`, the moment the monitor recorded the block) at the Solana block time of its confirmed creation transaction. Implemented in `src/lib/generations.ts → generationAt`.
 * **Fingerprint.** `SHA-256(utf8("entangled-blocks/generation-fingerprint/v1") ‖ 0x00 ‖ block_hash ‖ quantum_value)`, version `eb-fp/1`. Recomputable in the browser and with a shell one-liner.
 * **No fake quantum.** If every provider fails, the generation stays `pending` and the worker retries with backoff. A value already used by another generation is rejected.
 * **Reorgs.** The worker re-checks the last ~12 heights. A replaced block keeps the generation (and its coins), updates the hash, re-derives the fingerprint and keeps history.

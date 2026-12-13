@@ -8,7 +8,7 @@ import { getStatus, listGenerations } from "@/lib/queries";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Discover coins",
-  description: "Every memecoin launched through QBLOCKS: market cap, price, change, volume and the Bitcoin generation it joined.",
+  description: "Every memecoin launched through QBLOCK: market cap, price, change, volume and the Bitcoin generation it joined.",
 };
 
 export default async function ExplorePage() {

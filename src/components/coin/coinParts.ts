@@ -1,4 +1,4 @@
-// The layered QBLOCKS coin, built procedurally: no model files to download, every part a real,
+// The layered QBLOCK coin, built procedurally: no model files to download, every part a real,
 // separately movable mesh. Surface detail (engraved circuitry, reeded edge, brushed finish) comes
 // from textures generated on a canvas at start-up and turned into normal / roughness maps.
 import * as THREE from "three";
@@ -118,7 +118,7 @@ function tex(c: HTMLCanvasElement, color = false, aniso = 8) {
  * and a roughness map (raised parts polished, the field satin-brushed, grooves matte).
  */
 function faceSurface(size: number) {
-  const LEGEND = "QBLOCKS \u00b7 BITCOIN \u00d7 QUANTUM \u00d7 SOLANA \u00b7 ONE GENERATION FOR EVERY BLOCK \u00b7 VERIFIABLE \u00b7 ";
+  const LEGEND = "QBLOCK \u00b7 BITCOIN \u00d7 QUANTUM \u00d7 SOLANA \u00b7 ONE GENERATION FOR EVERY BLOCK \u00b7 VERIFIABLE \u00b7 ";
   type Pal = { field: string; groove: string; raised: string };
   const draw = (pal: Pal) => {
     const [c, ctx] = canvas(size);
