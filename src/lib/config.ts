@@ -45,13 +45,16 @@ export const config = {
     return (env("MEMPOOL_API_BASE") ?? "https://mempool.space/api").replace(/\/$/, "");
   },
   /** Ordered list of quantum providers to try. */
-  get quantumProviders(): Array<"curby-q" | "anu-aqn" | "anu-legacy"> {
-    const raw = env("QUANTUM_PROVIDERS") ?? "anu-aqn,curby-q,anu-legacy";
-    const allowed = new Set(["curby-q", "anu-aqn", "anu-legacy"]);
+  get quantumProviders(): Array<"curby-q" | "anu-aqn" | "anu-legacy" | "outshift-qrng"> {
+    const raw = env("QUANTUM_PROVIDERS") ?? "outshift-qrng,anu-aqn,curby-q,anu-legacy";
+    const allowed = new Set(["curby-q", "anu-aqn", "anu-legacy", "outshift-qrng"]);
     return raw
       .split(",")
       .map((s) => s.trim())
-      .filter((s): s is "curby-q" | "anu-aqn" | "anu-legacy" => allowed.has(s));
+      .filter((s): s is "curby-q" | "anu-aqn" | "anu-legacy" | "outshift-qrng" => allowed.has(s));
+  },
+  get outshiftApiKey() {
+    return env("OUTSHIFT_QRNG_API_KEY");
   },
   get anuApiKey() {
     return env("ANU_QRNG_API_KEY");

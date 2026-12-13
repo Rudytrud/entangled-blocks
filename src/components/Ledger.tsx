@@ -20,6 +20,11 @@ export const PROVIDER_LABEL: Record<string, { name: string; url: string; note: s
     url: "https://random.colorado.edu",
     note: "Quantum hardware (entangled-photon Bell test). Publicly traceable: the round is published on CURBy's signed hash chains.",
   },
+  "outshift-qrng": {
+    name: "Cisco Outshift QRNG",
+    url: "https://outshift.cisco.com/quantum-random-number-generator",
+    note: "Quantum hardware (vacuum noise), as stated by Cisco Research. Recorded exactly as received.",
+  },
   "anu-aqn": {
     name: "ANU Quantum Numbers",
     url: "https://quantumnumbers.anu.edu.au",

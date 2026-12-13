@@ -4,10 +4,11 @@ import { config } from "./config";
 //  - anu-aqn     ANU Quantum Numbers (vacuum-fluctuation QRNG, AWS-hosted, API key)
 //  - anu-legacy  qrng.anu.edu.au legacy JSON API (same lab, throttled, no key)
 //  - curby-q     CU Boulder / NIST CURBy device-independent (Bell test) beacon, publicly traceable
+//  - outshift-qrng  Cisco Outshift QRNG (vacuum-noise quantum hardware run by Cisco Research, API key)
 // We never substitute classical randomness. If all providers fail, the caller marks the
 // generation's quantum identity as pending and retries later.
 
-export type QuantumProvider = "curby-q" | "anu-aqn" | "anu-legacy";
+export type QuantumProvider = "curby-q" | "anu-aqn" | "anu-legacy" | "outshift-qrng";
 
 export type QuantumResult = {
   provider: QuantumProvider;
@@ -51,6 +52,40 @@ async function fetchAnuAqn(): Promise<QuantumResult> {
     { "x-api-key": key, accept: "application/json" },
     "anu-aqn",
   );
+}
+
+const OUTSHIFT_URL = "https://api.qrng.outshift.com/api/v1/random_numbers";
+
+async function fetchOutshift(): Promise<QuantumResult> {
+  const key = config.outshiftApiKey;
+  if (!key) throw new Error("outshift-qrng: OUTSHIFT_QRNG_API_KEY not set");
+  // One 256-bit block as a raw (not base64) bit string.
+  const res = await fetch(OUTSHIFT_URL, {
+    method: "POST",
+    headers: { "x-id-api-key": key, "content-type": "application/json", accept: "application/json" },
+    body: JSON.stringify({ encoding: "raw", format: "binary", bits_per_block: 256, number_of_blocks: 1 }),
+    signal: AbortSignal.timeout(12_000),
+    cache: "no-store",
+  });
+  if (!res.ok) {
+    const detail = (await res.text().catch(() => "")).slice(0, 120).replace(/\s+/g, " ");
+    throw new Error(`outshift-qrng: HTTP ${res.status}${detail ? ` ${detail}` : ""}`);
+  }
+  const body = (await res.json()) as { encoding?: string; random_numbers?: Array<{ binary?: string | null }> };
+  let bits = String(body.random_numbers?.[0]?.binary ?? "").trim();
+  if (body.encoding === "base64") bits = Buffer.from(bits, "base64").toString("utf8").trim();
+  if (!/^[01]+$/.test(bits) || bits.length > 256) throw new Error("outshift-qrng: unexpected value format");
+  // A numeric bit string can drop leading zeros; restore the full 256-bit width.
+  bits = bits.padStart(256, "0");
+  let hex = "";
+  for (let i = 0; i < 256; i += 4) hex += parseInt(bits.slice(i, i + 4), 2).toString(16);
+  return {
+    provider: "outshift-qrng",
+    valueHex: hex,
+    providerRef: null,
+    providerTime: new Date(),
+    raw: { endpoint: OUTSHIFT_URL, encoding: body.encoding ?? null, binary: bits },
+  };
 }
 
 async function fetchAnuLegacy(): Promise<QuantumResult> {
@@ -103,7 +138,13 @@ export async function obtainQuantum(opts: {
   for (const p of config.quantumProviders) {
     try {
       const r =
-        p === "anu-aqn" ? await fetchAnuAqn() : p === "anu-legacy" ? await fetchAnuLegacy() : await fetchCurbyQ(opts.notBefore);
+        p === "outshift-qrng"
+          ? await fetchOutshift()
+          : p === "anu-aqn"
+            ? await fetchAnuAqn()
+            : p === "anu-legacy"
+              ? await fetchAnuLegacy()
+              : await fetchCurbyQ(opts.notBefore);
       if (opts.isUsed && (await opts.isUsed(r.valueHex))) {
         errors.push(`${p}: value already used by another generation`);
         continue;
@@ -122,6 +163,12 @@ export const PROVIDER_INFO: Record<QuantumProvider, { name: string; url: string;
     url: "https://random.colorado.edu",
     verifiable:
       "Each round is published on CURBy's Twine hash chains with signed pulses; anyone can look up the round and check the value.",
+  },
+  "outshift-qrng": {
+    name: "Cisco Outshift QRNG",
+    url: "https://outshift.cisco.com/quantum-random-number-generator",
+    verifiable:
+      "Cisco Research measures quantum vacuum noise on its own hardware. The value is recorded as received; that it came from Cisco's device is Cisco's claim, not something we can prove.",
   },
   "anu-aqn": {
     name: "ANU Quantum Numbers",

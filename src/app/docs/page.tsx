@@ -91,6 +91,10 @@ version: ${FINGERPRINT_VERSION}`}</code></pre>
           <p>Providers are tried in a configured order. All of them are quantum sources:</p>
           <ul>
             <li>
+              <strong>Cisco Outshift QRNG</strong> (Cisco Research) measures quantum vacuum noise on Cisco-built hardware. The value is
+              stored exactly as received.
+            </li>
+            <li>
               <strong>ANU Quantum Numbers</strong> (Australian National University) measures quantum fluctuations of the vacuum. The value is
               stored exactly as received.
             </li>
@@ -113,7 +117,7 @@ version: ${FINGERPRINT_VERSION}`}</code></pre>
             </li>
             <li>
               <strong>The quantum value came from a quantum device.</strong> This rests on the provider. CURBy rounds can be traced through
-              CURBy&apos;s published chains; ANU values are ANU&apos;s word.
+              CURBy&apos;s published chains; Cisco and ANU values are each provider&apos;s word.
             </li>
           </ul>
           <p>
@@ -153,7 +157,7 @@ version: ${FINGERPRINT_VERSION}`}</code></pre>
           <h2 id="data">Data sources</h2>
           <ul>
             <li>Bitcoin blocks: mempool.space REST and WebSocket APIs.</li>
-            <li>Quantum randomness: ANU Quantum Numbers, CURBy.</li>
+            <li>Quantum randomness: Cisco Outshift QRNG, ANU Quantum Numbers, CURBy.</li>
             <li>Solana: a Solana RPC endpoint (Helius in production) and the Pump.fun SDK.</li>
             <li>Market data: DEX Screener. When it has no listing for a coin, the site says &quot;Unavailable&quot; instead of estimating.</li>
             <li>Timestamps: the public OpenTimestamps calendars.</li>

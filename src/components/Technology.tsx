@@ -14,7 +14,7 @@ const STEPS = [
   {
     icon: <QuantumIcon size={20} />,
     title: "Quantum randomness is requested",
-    body: "32 bytes are fetched from a public quantum random number service (CURBy-Q from CU Boulder and NIST, or ANU's quantum vacuum source). If none answers, the generation waits as pending. It never falls back to ordinary randomness.",
+    body: "32 bytes are fetched from a public quantum random number service (Cisco Outshift's quantum vacuum-noise generator, CURBy-Q from CU Boulder and NIST, or ANU's quantum vacuum source). If none answers, the generation waits as pending. It never falls back to ordinary randomness.",
   },
   {
     icon: (
