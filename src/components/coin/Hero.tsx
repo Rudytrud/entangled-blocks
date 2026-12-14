@@ -1,6 +1,7 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element */
+import { TokenCA } from "@/components/TokenCA";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -93,6 +94,7 @@ function HeroText({ as = "h1" }: { as?: "h1" | "h2" }) {
       </H>
       <p className="lead">Quantum randomness connects Bitcoin blocks to unique generations of memecoins on Solana.</p>
       <Actions />
+      <TokenCA />
     </>
   );
 }

@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Brand } from "./Logo";
 import { FooterStatus } from "./FooterStatus";
+import { TokenCA } from "./TokenCA";
+import { QBLOCK_PUMP_URL, QBLOCK_SOLSCAN_URL } from "@/lib/token";
 
 const X_URL = "https://x.com/quantumbitblock";
 
@@ -16,6 +18,11 @@ export function Footer() {
               <Brand mark={30} word={16} dark />
             </Link>
             <p>Every Bitcoin block opens a new generation of Solana memecoins, each generation sealed with a verifiable quantum fingerprint.</p>
+            <TokenCA tone="dark" compact />
+            <div className="footer-token-links">
+              <a href={QBLOCK_PUMP_URL} target="_blank" rel="noopener noreferrer">QBLOCK on Pump.fun</a>
+              <a href={QBLOCK_SOLSCAN_URL} target="_blank" rel="noopener noreferrer">Solscan</a>
+            </div>
           </div>
           <div>
             <p className="foot-h">QBLOCK</p>
@@ -46,7 +53,7 @@ export function Footer() {
         </div>
         <FooterStatus devnet={devnet} />
         <p className="footer-risk">
-          Memecoins are highly speculative and can lose all of their value. QBLOCK does not issue, endorse or price any coin; coins are created
+          Memecoins are highly speculative and can lose all of their value. Apart from the QBLOCK token itself, QBLOCK does not issue, endorse or price any coin; coins are created
           by their launchers through Pump.fun on Solana. Quantum randomness decides each generation&apos;s fingerprint only; it does not
           make any coin more valuable or more secure. Nothing on this site is financial advice.
         </p>

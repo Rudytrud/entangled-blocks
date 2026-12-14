@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowRight } from "./Logo";
+import { TokenCA } from "./TokenCA";
 
 export function Closing() {
   return (
@@ -11,6 +12,7 @@ export function Closing() {
           <Link href="/launch" className="btn btn-primary btn-arrow">Launch a Coin <ArrowRight /></Link>
           <Link href="/generations" className="btn btn-ghost">Explore Generations</Link>
         </div>
+        <TokenCA />
       </div>
     </section>
   );

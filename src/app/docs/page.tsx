@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { TokenCA } from "@/components/TokenCA";
+import { QBLOCK_PUMP_URL } from "@/lib/token";
 import { FINGERPRINT_DOMAIN, FINGERPRINT_VERSION, COMMITMENT_VERSION } from "@/lib/config";
 
 export const metadata: Metadata = { title: "Documentation", description: "How QBLOCK ties Bitcoin blocks, quantum randomness and Pump.fun launches together." };
 
 const toc = [
+  ["token", "QBLOCK token"],
   ["generations", "Generations"],
   ["assignment", "Which generation a coin joins"],
   ["fingerprint", "The generation fingerprint"],
@@ -43,6 +46,13 @@ export default function Docs() {
           </ol>
         </details>
         <article className="prose">
+          <h2 id="token">QBLOCK token</h2>
+          <p>
+            The project&apos;s own token is on Solana, launched through Pump.fun. This is its only contract address; always check it matches before
+            you buy. <a href={QBLOCK_PUMP_URL} target="_blank" rel="noopener noreferrer">View it on Pump.fun</a>.
+          </p>
+          <TokenCA className="docs-token" />
+
           <h2 id="generations">Generations</h2>
           <p>
             A monitor watches Bitcoin through mempool.space. Each time a block is mined, it records the block, opens a new generation
