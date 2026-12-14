@@ -2,12 +2,12 @@
 
 import { useState } from "react";
 
-export function CopyButton({ value, label }: { value: string; label: string }) {
+export function CopyButton({ value, label, iconOnly = false }: { value: string; label: string; iconOnly?: boolean }) {
   const [done, setDone] = useState(false);
   return (
     <button
       type="button"
-      className="copy"
+      className={iconOnly ? "copy copy-icon" : "copy"}
       aria-label={`Copy ${label}`}
       onClick={async () => {
         try {
@@ -34,7 +34,7 @@ export function CopyButton({ value, label }: { value: string; label: string }) {
           </>
         )}
       </svg>
-      <span aria-live="polite">{done ? "Copied" : "Copy"}</span>
+      <span aria-live="polite" className={iconOnly ? "sr-only" : undefined}>{done ? "Copied" : "Copy"}</span>
     </button>
   );
 }

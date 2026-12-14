@@ -1,7 +1,7 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element */
-import { TokenCA } from "@/components/TokenCA";
+import { TokenCA, TokenCABar } from "@/components/TokenCA";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -245,6 +245,7 @@ export function Hero() {
 
         {/* Phones: the buttons sit below the coin, outside the animated text block. */}
         <div ref={actionsM} className="hero-actions-m-wrap">
+          <TokenCABar />
           <Actions className="hero-actions hero-actions-m" />
         </div>
 
