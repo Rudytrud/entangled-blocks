@@ -18,7 +18,7 @@ export function Footer() {
               <Brand mark={30} word={16} dark />
             </Link>
             <p>Every Bitcoin block opens a new generation of Solana memecoins, each generation sealed with a verifiable quantum fingerprint.</p>
-            <TokenCA tone="dark" compact />
+            <TokenCA tone="dark" stack />
             <div className="footer-token-links">
               <a href={QBLOCK_PUMP_URL} target="_blank" rel="noopener noreferrer">QBLOCK on Pump.fun</a>
               <a href={QBLOCK_SOLSCAN_URL} target="_blank" rel="noopener noreferrer">Solscan</a>

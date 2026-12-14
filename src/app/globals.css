@@ -2540,7 +2540,7 @@ html.demo {
 .owallet-close { background: none; border: 0; padding: 0.75rem; font: inherit; color: var(--ink-2, #55524c); cursor: pointer; }
 @media (min-width: 640px) { .owallet { place-items: center; } }
 
-/* QBLOCK contract address chip (hero, closing, footer, docs) */
+/* QBLOCK contract address chip (hero, closing, footer, docs). The address is always shown in full. */
 .token-ca {
   display: inline-flex;
   align-items: center;
@@ -2573,22 +2573,29 @@ html.demo {
   min-width: 0;
   font-size: var(--fs-sm);
   color: var(--ink-2);
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
   user-select: all;
-}
-.token-ca-short {
-  display: none;
 }
 .token-ca .copy {
   flex: none;
 }
-.token-ca[data-compact] .token-ca-full {
-  display: none;
+/* Stacked: label + copy on top, the full address on its own line, sized to the box so it never wraps or truncates. */
+.token-ca[data-stack] {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas: "label copy" "addr addr";
+  row-gap: 0.45rem;
+  width: 100%;
+  padding: 0.6rem 0.6rem 0.75rem 0.9rem;
+  container-type: inline-size;
 }
-.token-ca[data-compact] .token-ca-short {
-  display: inline;
+.token-ca[data-stack] .token-ca-label { grid-area: label; }
+.token-ca[data-stack] .copy { grid-area: copy; }
+.token-ca[data-stack] .token-ca-addr {
+  grid-area: addr;
+  font-size: min(var(--fs-sm), 3.55cqw);
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 .token-ca[data-tone="dark"] {
   background: rgba(255, 255, 255, 0.04);
@@ -2609,6 +2616,7 @@ html.demo {
 }
 .footer-about .token-ca {
   margin-top: 1.25rem;
+  max-width: 26rem;
 }
 .footer-token-links {
   display: flex;
@@ -2625,12 +2633,26 @@ html.demo {
 .docs-token {
   margin-top: 1rem;
 }
-@media (max-width: 560px) {
-  .token-ca-full {
-    display: none;
+@media (max-width: 640px) {
+  .token-ca {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-areas: "label copy" "addr addr";
+    row-gap: 0.45rem;
+    width: 100%;
+    padding: 0.6rem 0.6rem 0.75rem 0.9rem;
+    container-type: inline-size;
   }
-  .token-ca-short {
-    display: inline;
+  .token-ca-label { grid-area: label; }
+  .token-ca .copy { grid-area: copy; }
+  .token-ca .token-ca-addr {
+    grid-area: addr;
+    font-size: min(var(--fs-sm), 3.55cqw);
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+  .closing .token-ca {
+    text-align: left;
   }
 }
 @media (max-width: 820px) {
